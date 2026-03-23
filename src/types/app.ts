@@ -10,9 +10,11 @@ export type AnalysisPayload = {
   raw: Record<string, unknown>;
 };
 
-export type JobMatchPayload = {
-  matchPercentage: number;
+export type AtsScorePayload = {
+  atsScore: number;
   missingSkills: string[];
   improvementSuggestions: string[];
   raw: Record<string, unknown>;
 };
+
+export type JobMatchPayload = AtsScorePayload;
