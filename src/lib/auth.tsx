@@ -7,7 +7,11 @@ type AuthContextType = {
   session: Session | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+  ) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
   signOut: () => Promise<void>;
 };
 
@@ -43,7 +47,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         return { error: error?.message ?? null };
       },
       signUp: async (email, password, fullName) => {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -51,7 +55,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             data: { full_name: fullName },
           },
         });
-        return { error: error?.message ?? null };
+
+        const needsEmailConfirmation = Boolean(data.user && !data.session);
+        return { error: error?.message ?? null, needsEmailConfirmation };
       },
       signOut: async () => {
         await supabase.auth.signOut();
