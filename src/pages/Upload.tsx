@@ -47,7 +47,7 @@ const UploadPage = () => {
 
       const { data: analysisRow, error: analysisError } = await supabase
         .from("resume_analyses")
-        .insert({
+        .insert([{
           user_id: user.id,
           resume_id: resumeRow.id,
           resume_score: analysis.resumeScore,
@@ -59,7 +59,7 @@ const UploadPage = () => {
           best_suited_roles: analysis.bestRoles,
           interview_questions: analysis.interviewQuestions,
           full_analysis: analysis.raw,
-        })
+        }])
         .select("id")
         .single();
 
