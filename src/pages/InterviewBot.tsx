@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { runInterviewBot } from "@/lib/ai";
 import { InterviewMessageBubble } from "@/components/interview/InterviewMessageBubble";
 import { InterviewSetupCard } from "@/components/interview/InterviewSetupCard";
+import { VoiceListeningPanel } from "@/components/interview/VoiceListeningPanel";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -23,6 +24,8 @@ const InterviewBotPage = () => {
   const [finalReport, setFinalReport] = useState<string | null>(null);
   const [interviewEnded, setInterviewEnded] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState("");
+  const [micLevel, setMicLevel] = useState(0.08);
   const [botVoiceEnabled, setBotVoiceEnabled] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,6 +33,11 @@ const InterviewBotPage = () => {
   const recognitionRef = useRef<any>(null);
   const shouldKeepListeningRef = useRef(false);
   const finalTranscriptRef = useRef("");
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const dataArrayRef = useRef<Uint8Array | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   const selectedResume = useMemo(
     () => resumes.find((item) => item.id === selectedResumeId),
@@ -66,13 +74,70 @@ const InterviewBotPage = () => {
     return () => {
       shouldKeepListeningRef.current = false;
       recognitionRef.current?.stop?.();
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+      audioContextRef.current?.close();
       window.speechSynthesis?.cancel?.();
     };
   }, []);
 
+  const stopAudioVisualizer = () => {
+    if (rafRef.current) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+
+    audioContextRef.current?.close();
+    audioContextRef.current = null;
+    analyserRef.current = null;
+    dataArrayRef.current = null;
+    setMicLevel(0.08);
+  };
+
+  const startAudioVisualizer = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+
+      const audioContext = new AudioContext();
+      const analyser = audioContext.createAnalyser();
+      analyser.fftSize = 128;
+
+      const source = audioContext.createMediaStreamSource(stream);
+      source.connect(analyser);
+
+      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+      audioContextRef.current = audioContext;
+      analyserRef.current = analyser;
+      dataArrayRef.current = dataArray;
+
+      const tick = () => {
+        const localAnalyser = analyserRef.current;
+        const localDataArray = dataArrayRef.current;
+        if (!localAnalyser || !localDataArray) return;
+
+        localAnalyser.getByteFrequencyData(localDataArray);
+        const total = localDataArray.reduce((sum, value) => sum + value, 0);
+        const average = total / localDataArray.length / 255;
+        setMicLevel(Math.max(0.08, Math.min(1, average * 2.2)));
+
+        rafRef.current = window.requestAnimationFrame(tick);
+      };
+
+      tick();
+    } catch {
+      setMicLevel(0.2);
+    }
+  };
+
   const stopVoiceInput = () => {
     shouldKeepListeningRef.current = false;
     recognitionRef.current?.stop?.();
+    stopAudioVisualizer();
     setIsListening(false);
   };
 
@@ -104,12 +169,15 @@ const InterviewBotPage = () => {
     recognition.interimResults = true;
     shouldKeepListeningRef.current = true;
     finalTranscriptRef.current = prompt.trim();
+    setLiveTranscript(prompt.trim());
 
     recognition.onstart = () => {
       setIsListening(true);
+      void startAudioVisualizer();
     };
     recognition.onerror = () => {
       shouldKeepListeningRef.current = false;
+      stopAudioVisualizer();
       setIsListening(false);
       toast.error("Could not capture your voice. Please try again.");
     };
@@ -120,6 +188,7 @@ const InterviewBotPage = () => {
       }
 
       shouldKeepListeningRef.current = false;
+      stopAudioVisualizer();
       setIsListening(false);
     };
     recognition.onresult = (event: any) => {
@@ -137,7 +206,9 @@ const InterviewBotPage = () => {
         }
       }
 
-      setPrompt(`${finalTranscriptRef.current} ${interimTranscript}`.trim());
+      const mergedTranscript = `${finalTranscriptRef.current} ${interimTranscript}`.trim();
+      setPrompt(mergedTranscript);
+      setLiveTranscript(mergedTranscript);
     };
 
     recognitionRef.current = recognition;
@@ -298,6 +369,10 @@ const InterviewBotPage = () => {
             <Button variant="hero" size="sm" type="button" onClick={completeInterview} disabled={loading || !messages.length || !jobRole.trim()}>
               <FileText className="h-4 w-4" /> End + report
             </Button>
+            </div>
+
+            <div className="mt-3">
+              <VoiceListeningPanel isListening={isListening} transcript={liveTranscript} micLevel={micLevel} />
             </div>
           </div>
 
