@@ -35,7 +35,7 @@ const InterviewBotPage = () => {
   const finalTranscriptRef = useRef("");
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
-  const dataArrayRef = useRef<Uint8Array | null>(null);
+  const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -109,7 +109,7 @@ const InterviewBotPage = () => {
       const source = audioContext.createMediaStreamSource(stream);
       source.connect(analyser);
 
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
+      const dataArray = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
 
       audioContextRef.current = audioContext;
       analyserRef.current = analyser;
@@ -120,7 +120,7 @@ const InterviewBotPage = () => {
         const localDataArray = dataArrayRef.current;
         if (!localAnalyser || !localDataArray) return;
 
-        localAnalyser.getByteFrequencyData(localDataArray as Uint8Array);
+        localAnalyser.getByteFrequencyData(localDataArray);
         const total = localDataArray.reduce((sum, value) => sum + value, 0);
         const average = total / localDataArray.length / 255;
         setMicLevel(Math.max(0.08, Math.min(1, average * 2.2)));
