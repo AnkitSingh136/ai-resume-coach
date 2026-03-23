@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Upload, Search, MessageSquare, User, LogOut, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,13 +15,10 @@ const navItems = [
 
 export const AppShell = () => {
   const { signOut, user } = useAuth();
+  const { resolvedTheme, setTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains("dark"));
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark);
-  }, [isDark]);
+  const isDark = resolvedTheme === "dark";
 
   return (
     <div className="container-fluid min-vh-100 py-3 py-lg-4 position-relative">
@@ -61,7 +58,7 @@ export const AppShell = () => {
                 type="button"
                 variant="soft"
                 className="justify-content-start"
-                onClick={() => setIsDark((prev) => !prev)}
+                onClick={() => setTheme(isDark ? "light" : "dark")}
               >
                 {isDark ? <Sun size={16} /> : <Moon size={16} />}
                 {isDark ? "Light Mode" : "Dark Mode"}
