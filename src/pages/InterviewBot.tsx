@@ -1,12 +1,15 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { Mic, MicOff, Volume2, VolumeX, FileText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
-import { chatWithInterviewBot } from "@/lib/ai";
+import { runInterviewBot } from "@/lib/ai";
+import { InterviewMessageBubble } from "@/components/interview/InterviewMessageBubble";
+import { InterviewSetupCard } from "@/components/interview/InterviewSetupCard";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -16,9 +19,15 @@ const InterviewBotPage = () => {
   const [selectedResumeId, setSelectedResumeId] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [jobRole, setJobRole] = useState("");
+  const [finalReport, setFinalReport] = useState<string | null>(null);
+  const [interviewEnded, setInterviewEnded] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [botVoiceEnabled, setBotVoiceEnabled] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const recognitionRef = useRef<any>(null);
 
   const selectedResume = useMemo(
     () => resumes.find((item) => item.id === selectedResumeId),
@@ -47,7 +56,61 @@ const InterviewBotPage = () => {
   useEffect(() => {
     setMessages([]);
     setSessionId(null);
+    setFinalReport(null);
+    setInterviewEnded(false);
   }, [selectedResumeId]);
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop?.();
+      window.speechSynthesis?.cancel?.();
+    };
+  }, []);
+
+  const speakText = (text: string) => {
+    if (!botVoiceEnabled || typeof window === "undefined" || !window.speechSynthesis) return;
+
+    const cleanText = text.replace(/[#*_`>-]/g, "").replace(/\n+/g, " ").trim();
+    if (!cleanText) return;
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.rate = 1;
+    utterance.pitch = 1;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const startVoiceInput = () => {
+    if (isListening || loading) return;
+
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      toast.error("Voice input is not supported in this browser.");
+      return;
+    }
+
+    const recognition = new SpeechRecognitionAPI();
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onerror = () => {
+      setIsListening(false);
+      toast.error("Could not capture your voice. Please try again.");
+    };
+    recognition.onend = () => setIsListening(false);
+    recognition.onresult = (event: any) => {
+      const transcript = Array.from(event.results)
+        .map((result: any) => result[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      setPrompt(transcript);
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
 
   const ensureSession = async () => {
     if (!user) return null;
@@ -66,7 +129,7 @@ const InterviewBotPage = () => {
 
   const onSend = async (event: FormEvent) => {
     event.preventDefault();
-    if (!prompt.trim() || !user || !selectedResumeId) return;
+    if (!prompt.trim() || !user || !selectedResumeId || !jobRole.trim() || interviewEnded) return;
 
     if (!selectedResume?.extracted_text) {
       toast.error("Please select a resume with extracted text.");
@@ -90,9 +153,13 @@ const InterviewBotPage = () => {
         content: currentPrompt,
       });
 
-      const reply = await chatWithInterviewBot(selectedResume.extracted_text, nextMessages);
+      const reply = await runInterviewBot(selectedResume.extracted_text, nextMessages, {
+        jobRole: jobRole.trim(),
+        mode: "chat",
+      });
       const withReply = [...nextMessages, { role: "assistant" as const, content: reply }];
       setMessages(withReply);
+      speakText(reply);
 
       await supabase.from("interview_messages").insert({
         session_id: sid,
@@ -111,41 +178,49 @@ const InterviewBotPage = () => {
     setPrompt(value);
   };
 
+  const completeInterview = async () => {
+    if (!selectedResume?.extracted_text || !messages.length || !jobRole.trim()) {
+      toast.error("Start the interview first to generate a report.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const report = await runInterviewBot(selectedResume.extracted_text, messages, {
+        jobRole: jobRole.trim(),
+        mode: "report",
+      });
+      setFinalReport(report);
+      setInterviewEnded(true);
+      speakText("Interview finished. Your performance report is ready.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not generate interview report");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
-      <Card className="border-border/70 bg-card/95 backdrop-blur">
-        <CardHeader className="space-y-1 pb-4">
-          <CardTitle className="text-xl">AI HR Interview Coach</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Practice realistic interview rounds, get feedback, and request ideal answers anytime.
-          </p>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <label htmlFor="resume-select" className="mb-2 block text-sm font-medium text-foreground">
-            Select Resume
-          </label>
-          <select
-            id="resume-select"
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            value={selectedResumeId}
-            onChange={(e) => setSelectedResumeId(e.target.value)}
-            required
-          >
-            <option value="">Select a resume</option>
-            {resumes.map((resume) => (
-              <option key={resume.id} value={resume.id}>
-                {resume.file_name}
-              </option>
-            ))}
-          </select>
-        </CardContent>
-      </Card>
+      <InterviewSetupCard
+        resumes={resumes}
+        selectedResumeId={selectedResumeId}
+        onResumeChange={setSelectedResumeId}
+        jobRole={jobRole}
+        onJobRoleChange={setJobRole}
+      />
 
       <Card className="border-border/70 bg-card/95 backdrop-blur">
-        <CardContent className="space-y-4 p-4 sm:p-6">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-lg">Live Interview</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            HR coach asks one question at a time for <span className="font-medium text-foreground">{jobRole || "your selected role"}</span>.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" type="button" onClick={() => setQuickPrompt("Ask me the first interview question.")}> 
-              First question
+              <Sparkles className="h-4 w-4" /> First question
             </Button>
             <Button
               variant="soft"
@@ -163,63 +238,61 @@ const InterviewBotPage = () => {
             >
               Rate my answer
             </Button>
+            <Button variant="outline" size="sm" type="button" onClick={() => setBotVoiceEnabled((prev) => !prev)}>
+              {botVoiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              {botVoiceEnabled ? "Bot voice on" : "Bot voice off"}
+            </Button>
+            <Button variant="outline" size="sm" type="button" onClick={startVoiceInput} disabled={loading || !selectedResumeId || !jobRole.trim()}>
+              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              {isListening ? "Listening..." : "Speak answer"}
+            </Button>
+            <Button variant="hero" size="sm" type="button" onClick={completeInterview} disabled={loading || !messages.length || !jobRole.trim()}>
+              <FileText className="h-4 w-4" /> End + report
+            </Button>
           </div>
 
-          <div className="h-[54vh] overflow-y-auto rounded-xl border border-border bg-background/60" ref={viewportRef}>
+          <ScrollArea className="h-[54vh] rounded-xl border border-border bg-background/60" ref={viewportRef}>
             <div className="space-y-3 p-4">
                 {messages.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Start with “Ask me the first interview question.”</p>
                 ) : (
                   messages.map((message, idx) => (
-                    <div
-                      key={`msg-${idx}`}
-                      className={`flex gap-3 ${message.role === "assistant" ? "justify-start" : "justify-end"}`}
-                    >
-                      {message.role === "assistant" && (
-                        <Avatar className="h-8 w-8 border border-border">
-                          <AvatarFallback className="text-xs font-semibold">HR</AvatarFallback>
-                        </Avatar>
-                      )}
-
-                      <div
-                        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
-                          message.role === "assistant"
-                            ? "border border-border bg-card text-card-foreground"
-                            : "hero-gradient text-primary-foreground"
-                        }`}
-                      >
-                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-80">
-                          {message.role === "assistant" ? "HR Coach" : "You"}
-                        </p>
-                        <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                      </div>
-
-                      {message.role === "user" && (
-                        <Avatar className="h-8 w-8 border border-border">
-                          <AvatarFallback className="text-xs font-semibold">YU</AvatarFallback>
-                        </Avatar>
-                      )}
-                    </div>
+                    <InterviewMessageBubble key={`msg-${idx}`} role={message.role} content={message.content} />
                   ))
                 )}
             </div>
-          </div>
+          </ScrollArea>
 
           <form className="flex flex-col gap-2 sm:flex-row" onSubmit={onSend}>
             <Input
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Type your answer, or ask: 'Give me an ideal answer to this question'"
-              disabled={loading || !selectedResumeId}
+              disabled={loading || !selectedResumeId || !jobRole.trim() || interviewEnded}
             />
-            <Button type="submit" variant="hero" disabled={loading || !prompt.trim() || !selectedResumeId}>
+            <Button type="submit" variant="hero" disabled={loading || !prompt.trim() || !selectedResumeId || !jobRole.trim() || interviewEnded}>
               {loading ? "Sending..." : "Send"}
             </Button>
           </form>
 
           {!selectedResumeId && <p className="text-xs text-muted-foreground">Select a resume to start interview practice.</p>}
+          {!jobRole.trim() && <p className="text-xs text-muted-foreground">Add your target role to personalize interview questions.</p>}
+          {interviewEnded && <p className="text-xs text-muted-foreground">Interview ended. Start a new one by changing resume or role.</p>}
         </CardContent>
       </Card>
+
+      {finalReport && (
+        <Card className="border-border/70 bg-card/95 backdrop-blur">
+          <CardHeader>
+            <CardTitle className="text-lg">Interview Performance Report</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="whitespace-pre-wrap rounded-lg border border-border bg-background/60 p-4 text-sm leading-relaxed text-foreground">
+              {finalReport}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 };
