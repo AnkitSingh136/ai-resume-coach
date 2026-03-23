@@ -222,7 +222,7 @@ const InterviewBotPage = () => {
 
           {!selectedResumeId && <p className="text-xs text-muted-foreground">Select a resume to start interview practice.</p>}
         </CardContent>
-      </div>
+      </Card>
     </div>
   );
 };
