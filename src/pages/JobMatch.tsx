@@ -43,15 +43,17 @@ const JobMatchPage = () => {
       const match = await matchJobWithAI(resume.extracted_text, jobDescription);
       setResult(match);
 
-      await supabase.from("job_matches").insert({
-        user_id: user.id,
-        resume_id: selectedResumeId,
-        job_description: jobDescription,
-        match_percentage: match.matchPercentage,
-        missing_skills: match.missingSkills,
-        improvement_suggestions: match.improvementSuggestions,
-        full_match: match.raw,
-      });
+      await supabase.from("job_matches").insert([
+        {
+          user_id: user.id,
+          resume_id: selectedResumeId,
+          job_description: jobDescription,
+          match_percentage: match.matchPercentage,
+          missing_skills: match.missingSkills,
+          improvement_suggestions: match.improvementSuggestions,
+          full_match: match.raw as any,
+        },
+      ] as any);
 
       await supabase
         .from("recent_activities")
