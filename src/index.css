@@ -140,7 +140,7 @@ All colors MUST be HSL.
   }
 
   .page-shell {
-    @apply container py-5 position-relative;
+    @apply container relative py-5;
   }
 
   .page-shell::before {
