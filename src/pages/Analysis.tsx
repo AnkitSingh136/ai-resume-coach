@@ -45,7 +45,7 @@ const AnalysisPage = () => {
   }, [searchParams, user]);
 
   if (!analysis) {
-    return <div className="app-card p-4">No analysis yet. Upload your resume first.</div>;
+    return <div className="app-card p-4 animate-fade-in">No analysis yet. Upload your resume first.</div>;
   }
 
   const metricCards = [
@@ -54,7 +54,7 @@ const AnalysisPage = () => {
   ];
 
   return (
-    <div className="d-grid gap-3">
+    <div className="d-grid gap-3 animate-fade-in">
       <div className="row g-3">
         {metricCards.map((metric) => (
           <div className="col-12 col-md-6" key={metric.label}>
@@ -81,7 +81,7 @@ const AnalysisPage = () => {
           <div className="col-12 col-lg-6" key={section.title}>
             <div className="app-card p-3 h-100">
               <h2 className="h5 mb-2">{section.title}</h2>
-              <ul className="mb-0">
+              <ul className="mb-0 d-grid gap-1">
                 {section.items.length > 0 ? section.items.map((item, idx) => <li key={`${section.title}-${idx}`}>{item}</li>) : <li>No data</li>}
               </ul>
             </div>

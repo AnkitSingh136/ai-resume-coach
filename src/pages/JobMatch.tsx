@@ -68,11 +68,12 @@ const JobMatchPage = () => {
   };
 
   return (
-    <div className="app-card p-4">
+    <div className="app-card p-4 animate-enter">
+      <p className="text-muted text-uppercase small mb-2">AI Fit Engine</p>
       <h1 className="h4 fw-bold mb-3">Job Description vs Resume Match</h1>
       <form className="d-grid gap-3" onSubmit={onSubmit}>
         <select
-          className="form-select"
+          className="h-10 w-full rounded-md border border-input bg-background/70 px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           value={selectedResumeId}
           onChange={(e) => setSelectedResumeId(e.target.value)}
           required
@@ -86,7 +87,7 @@ const JobMatchPage = () => {
         </select>
 
         <textarea
-          className="form-control"
+          className="min-h-40 w-full rounded-md border border-input bg-background/70 px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           rows={8}
           placeholder="Paste the target job description here..."
           value={jobDescription}
