@@ -26,17 +26,17 @@ export const AppShell = () => {
   return (
     <div className="container-fluid min-vh-100 py-3 py-lg-4 position-relative">
       <div className="position-absolute top-0 start-0 w-100 h-100 pointer-events-none" aria-hidden>
-        <div className="position-absolute top-0 start-0 translate-middle-x rounded-circle hero-gradient opacity-30" style={{ width: "20rem", height: "20rem", filter: "blur(46px)" }} />
-        <div className="position-absolute bottom-0 end-0 translate-middle-y rounded-circle hero-gradient opacity-30" style={{ width: "18rem", height: "18rem", filter: "blur(44px)" }} />
+        <div className="position-absolute top-0 start-0 translate-middle-x hero-gradient opacity-30" style={{ width: "20rem", height: "20rem", filter: "blur(42px)", borderRadius: "24px" }} />
+        <div className="position-absolute bottom-0 end-0 translate-middle-y hero-gradient opacity-30" style={{ width: "18rem", height: "18rem", filter: "blur(42px)", borderRadius: "24px" }} />
       </div>
 
       <div className="row g-3 position-relative">
         <aside className="col-12 col-lg-3 col-xl-2">
           <div className="app-card p-3 sticky-top animate-enter" style={{ top: "1rem" }}>
             <Link to="/dashboard" className="text-decoration-none">
-              <div className="rounded-3 border border-border bg-background/70 px-3 py-2 mb-3">
-                <p className="mb-1 text-uppercase small text-muted">Luxury Panel</p>
-                <p className="h6 fw-bold mb-0 text-foreground">AI Resume Copilot</p>
+              <div className="rounded-3 border-2 border-border bg-background px-3 py-2 mb-3">
+                <p className="mb-1 text-uppercase small text-muted">Command Center</p>
+                <p className="h6 fw-black mb-0 text-foreground">RESUME OPS AI</p>
               </div>
             </Link>
             <div className="d-grid gap-2">
@@ -46,10 +46,10 @@ export const AppShell = () => {
                   to={to}
                   className={({ isActive }) =>
                     [
-                      "d-flex align-items-center justify-content-start gap-2 rounded-3 border px-3 py-2 text-decoration-none fw-semibold transition-all",
+                      "d-flex align-items-center justify-content-start gap-2 rounded-3 border-2 px-3 py-2 text-decoration-none fw-semibold transition-all",
                       isActive
-                        ? "border-primary/45 bg-primary/20 text-foreground shadow-soft"
-                        : "border-border bg-background/55 text-foreground hover:border-primary/35 hover:bg-secondary/80",
+                        ? "border-primary/70 bg-primary/25 text-foreground shadow-soft"
+                        : "border-border bg-background text-foreground hover:border-primary/45 hover:bg-secondary/90",
                     ].join(" ")
                   }
                 >
@@ -84,10 +84,10 @@ export const AppShell = () => {
         <main className="col-12 col-lg-9 col-xl-10">
           <div className="app-card p-3 p-md-4 mb-3 d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 animate-fade-in">
             <div>
-              <p className="text-muted mb-1 text-uppercase small">Welcome back</p>
-              <h2 className="h5 mb-0 fw-bold">{user?.email}</h2>
+              <p className="text-muted mb-1 text-uppercase small">Session active</p>
+              <h2 className="h5 mb-0 fw-black">{user?.email}</h2>
             </div>
-            <div className="rounded-3 border border-border bg-background/70 px-3 py-2 text-sm text-muted">Luxury Dark Glass Workspace</div>
+            <div className="rounded-3 border-2 border-border bg-background px-3 py-2 text-sm text-foreground/85">Neo Brutalist Interview Workspace</div>
           </div>
           <div key={location.pathname} className="route-transition">
             <Outlet />
