@@ -17,7 +17,7 @@ const SignupPage = () => {
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setLoading(true);
-    const { error } = await signUp(email, password, fullName);
+    const { error, needsEmailConfirmation } = await signUp(email, password, fullName);
     setLoading(false);
 
     if (error) {
@@ -25,7 +25,13 @@ const SignupPage = () => {
       return;
     }
 
-    toast.success("Account created. Check your email if verification is enabled.");
+    if (needsEmailConfirmation) {
+      toast.success("Account created. Please confirm your email, then login.");
+      navigate("/login");
+      return;
+    }
+
+    toast.success("Account created successfully.");
     navigate("/dashboard");
   };
 
