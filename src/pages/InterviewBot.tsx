@@ -166,9 +166,8 @@ const InterviewBotPage = () => {
             </Button>
           </div>
 
-          <div className="rounded-xl border border-border bg-background/60">
-            <ScrollArea className="h-[54vh]" viewportRef={viewportRef}>
-              <div className="space-y-3 p-4">
+          <div className="h-[54vh] overflow-y-auto rounded-xl border border-border bg-background/60" ref={viewportRef}>
+            <div className="space-y-3 p-4">
                 {messages.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Start with “Ask me the first interview question.”</p>
                 ) : (
@@ -204,8 +203,7 @@ const InterviewBotPage = () => {
                     </div>
                   ))
                 )}
-              </div>
-            </ScrollArea>
+            </div>
           </div>
 
           <form className="flex flex-col gap-2 sm:flex-row" onSubmit={onSend}>
