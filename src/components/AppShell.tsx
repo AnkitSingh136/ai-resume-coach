@@ -8,7 +8,7 @@ const navItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/upload", label: "Upload Resume", icon: Upload },
   { to: "/analysis", label: "Analysis", icon: Search },
-  { to: "/job-match", label: "Job Match", icon: Search },
+  { to: "/ats-score", label: "ATS Score", icon: Search },
   { to: "/interview-bot", label: "Interview Bot", icon: MessageSquare },
   { to: "/profile", label: "Profile", icon: User },
 ];
