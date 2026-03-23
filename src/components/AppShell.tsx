@@ -23,12 +23,20 @@ export const AppShell = () => {
   }, [isDark]);
 
   return (
-    <div className="container-fluid min-vh-100 py-3">
-      <div className="row g-3">
+    <div className="container-fluid min-vh-100 py-3 py-lg-4 position-relative">
+      <div className="position-absolute top-0 start-0 w-100 h-100 pointer-events-none" aria-hidden>
+        <div className="position-absolute top-0 start-0 translate-middle-x rounded-circle hero-gradient opacity-25" style={{ width: "24rem", height: "24rem", filter: "blur(42px)" }} />
+        <div className="position-absolute bottom-0 end-0 translate-middle-y rounded-circle hero-gradient opacity-25" style={{ width: "22rem", height: "22rem", filter: "blur(40px)" }} />
+      </div>
+
+      <div className="row g-3 position-relative">
         <aside className="col-12 col-lg-3 col-xl-2">
-          <div className="app-card p-3 sticky-top" style={{ top: "1rem" }}>
+          <div className="app-card p-3 sticky-top animate-enter" style={{ top: "1rem" }}>
             <Link to="/dashboard" className="text-decoration-none">
-              <p className="h5 fw-bold mb-3 text-foreground">AI Resume Copilot</p>
+              <div className="rounded-3 border border-border/80 bg-background/70 px-3 py-2 mb-3">
+                <p className="mb-1 text-uppercase small text-muted">Premium Suite</p>
+                <p className="h5 fw-bold mb-0 text-foreground">AI Resume Copilot</p>
+              </div>
             </Link>
             <div className="d-grid gap-2">
               {navItems.map(({ to, label, icon: Icon }) => (
@@ -36,7 +44,12 @@ export const AppShell = () => {
                   key={to}
                   to={to}
                   className={({ isActive }) =>
-                    `btn ${isActive ? "btn-primary" : "btn-light"} d-flex align-items-center justify-content-start gap-2`
+                    [
+                      "d-flex align-items-center justify-content-start gap-2 rounded-3 border px-3 py-2 text-decoration-none fw-medium transition-all",
+                      isActive
+                        ? "border-primary/40 bg-primary/15 text-foreground shadow-soft"
+                        : "border-border bg-background/55 text-foreground hover:border-primary/30 hover:bg-secondary/85",
+                    ].join(" ")
                   }
                 >
                   <Icon size={16} />
@@ -68,13 +81,16 @@ export const AppShell = () => {
           </div>
         </aside>
         <main className="col-12 col-lg-9 col-xl-10">
-          <div className="app-card p-3 p-md-4 mb-3 d-flex align-items-center justify-content-between">
+          <div className="app-card p-3 p-md-4 mb-3 d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3 animate-fade-in">
             <div>
-              <p className="text-muted mb-1">Welcome back</p>
+              <p className="text-muted mb-1 text-uppercase small">Welcome back</p>
               <h2 className="h5 mb-0">{user?.email}</h2>
             </div>
+            <div className="rounded-3 border border-border bg-background/70 px-3 py-2 text-sm text-muted">Blue-Cyan Glassmorphism Workspace</div>
           </div>
-          <Outlet />
+          <div className="animate-fade-in">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
