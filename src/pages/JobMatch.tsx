@@ -3,15 +3,15 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
-import { matchJobWithAI } from "@/lib/ai";
-import type { JobMatchPayload } from "@/types/app";
+import { analyzeAtsScoreWithAI } from "@/lib/ai";
+import type { AtsScorePayload } from "@/types/app";
 
 const JobMatchPage = () => {
   const { user } = useAuth();
   const [jobDescription, setJobDescription] = useState("");
   const [resumes, setResumes] = useState<{ id: string; file_name: string; extracted_text: string | null }[]>([]);
   const [selectedResumeId, setSelectedResumeId] = useState("");
-  const [result, setResult] = useState<JobMatchPayload | null>(null);
+  const [result, setResult] = useState<AtsScorePayload | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -40,28 +40,28 @@ const JobMatchPage = () => {
 
     setLoading(true);
     try {
-      const match = await matchJobWithAI(resume.extracted_text, jobDescription);
-      setResult(match);
+      const atsResult = await analyzeAtsScoreWithAI(resume.extracted_text, jobDescription);
+      setResult(atsResult);
 
       await supabase.from("job_matches").insert([
         {
           user_id: user.id,
           resume_id: selectedResumeId,
           job_description: jobDescription,
-          match_percentage: match.matchPercentage,
-          missing_skills: match.missingSkills,
-          improvement_suggestions: match.improvementSuggestions,
-          full_match: match.raw as any,
+           match_percentage: atsResult.atsScore,
+           missing_skills: atsResult.missingSkills,
+           improvement_suggestions: atsResult.improvementSuggestions,
+           full_match: atsResult.raw as any,
         },
       ] as any);
 
       await supabase
         .from("recent_activities")
-        .insert({ user_id: user.id, activity_type: "job-match", description: "Ran resume vs job description match" });
+        .insert({ user_id: user.id, activity_type: "ats-score", description: "Ran ATS score analysis for a target role" });
 
-      toast.success("Job match analysis complete.");
+      toast.success("ATS score analysis complete.");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Job match failed");
+      toast.error(error instanceof Error ? error.message : "ATS score analysis failed");
     } finally {
       setLoading(false);
     }
@@ -69,8 +69,8 @@ const JobMatchPage = () => {
 
   return (
     <div className="app-card p-4 animate-enter">
-      <p className="text-muted text-uppercase small mb-2">AI Fit Engine</p>
-      <h1 className="h4 fw-bold mb-3">Job Description vs Resume Match</h1>
+      <p className="text-muted text-uppercase small mb-2">ATS Optimizer</p>
+      <h1 className="h4 fw-bold mb-3">Resume ATS Score vs Job Description</h1>
       <form className="d-grid gap-3" onSubmit={onSubmit}>
         <select
           className="h-10 w-full rounded-md border border-input bg-background/70 px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -89,22 +89,22 @@ const JobMatchPage = () => {
         <textarea
           className="min-h-40 w-full rounded-md border border-input bg-background/70 px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           rows={8}
-          placeholder="Paste the target job description here..."
+           placeholder="Paste the target job description here to evaluate ATS alignment..."
           value={jobDescription}
           onChange={(e) => setJobDescription(e.target.value)}
           required
         />
 
         <Button type="submit" variant="hero" disabled={loading}>
-          {loading ? "Matching..." : "Analyze Job Match"}
+          {loading ? "Analyzing..." : "Analyze ATS Score"}
         </Button>
       </form>
 
       {result && (
         <div className="mt-4 d-grid gap-3">
           <div className="app-card p-3">
-            <p className="text-muted mb-1">Match Percentage</p>
-            <h2 className="display-6 mb-0">{result.matchPercentage}%</h2>
+            <p className="text-muted mb-1">Estimated ATS Score</p>
+            <h2 className="display-6 mb-0">{result.atsScore}%</h2>
           </div>
           <div className="row g-3">
             <div className="col-12 col-lg-6">
@@ -115,7 +115,7 @@ const JobMatchPage = () => {
             </div>
             <div className="col-12 col-lg-6">
               <div className="app-card p-3 h-100">
-                <h2 className="h5">Improvement Suggestions</h2>
+                 <h2 className="h5">How to Improve ATS Score</h2>
                 <ul className="mb-0">
                   {result.improvementSuggestions.map((suggestion, idx) => (
                     <li key={`is-${idx}`}>{suggestion}</li>
