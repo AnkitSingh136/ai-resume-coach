@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LayoutDashboard, Upload, Search, MessageSquare, User, LogOut, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
@@ -16,6 +16,7 @@ const navItems = [
 export const AppShell = () => {
   const { signOut, user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains("dark"));
 
   useEffect(() => {
@@ -88,7 +89,7 @@ export const AppShell = () => {
             </div>
             <div className="rounded-3 border border-border bg-background/70 px-3 py-2 text-sm text-muted">Blue-Cyan Glassmorphism Workspace</div>
           </div>
-          <div className="animate-fade-in">
+          <div key={location.pathname} className="route-transition">
             <Outlet />
           </div>
         </main>
