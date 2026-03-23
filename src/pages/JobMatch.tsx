@@ -106,21 +106,45 @@ const JobMatchPage = () => {
             <p className="text-muted mb-1">Estimated ATS Score</p>
             <h2 className="display-6 mb-0">{result.atsScore}%</h2>
           </div>
+
+          <div className="app-card p-3">
+            <h2 className="h5 mb-2">Feedback Summary</h2>
+            <p className="mb-0 text-muted-foreground text-sm">
+              Your feedback is now shown in clear numbered points so you can improve your resume step-by-step.
+            </p>
+          </div>
+
           <div className="row g-3">
             <div className="col-12 col-lg-6">
               <div className="app-card p-3 h-100">
                 <h2 className="h5">Missing Skills</h2>
-                <ul className="mb-0">{result.missingSkills.map((skill, idx) => <li key={`ms-${idx}`}>{skill}</li>)}</ul>
+                {result.missingSkills.length > 0 ? (
+                  <ol className="mb-0 list-decimal list-inside space-y-2">
+                    {result.missingSkills.map((skill, idx) => (
+                      <li key={`ms-${idx}`} className="leading-relaxed">
+                        {skill}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mb-0 text-muted-foreground text-sm">No major missing skills found for this role.</p>
+                )}
               </div>
             </div>
             <div className="col-12 col-lg-6">
               <div className="app-card p-3 h-100">
-                 <h2 className="h5">How to Improve ATS Score</h2>
-                <ul className="mb-0">
-                  {result.improvementSuggestions.map((suggestion, idx) => (
-                    <li key={`is-${idx}`}>{suggestion}</li>
-                  ))}
-                </ul>
+                <h2 className="h5">How to Improve ATS Score</h2>
+                {result.improvementSuggestions.length > 0 ? (
+                  <ol className="mb-0 list-decimal list-inside space-y-2">
+                    {result.improvementSuggestions.map((suggestion, idx) => (
+                      <li key={`is-${idx}`} className="leading-relaxed">
+                        {suggestion}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mb-0 text-muted-foreground text-sm">No improvement suggestions available.</p>
+                )}
               </div>
             </div>
           </div>
