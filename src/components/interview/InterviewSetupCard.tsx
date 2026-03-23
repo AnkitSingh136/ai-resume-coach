@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 type ResumeOption = {
   id: string;
@@ -12,6 +13,12 @@ type InterviewSetupCardProps = {
   onResumeChange: (value: string) => void;
   jobRole: string;
   onJobRoleChange: (value: string) => void;
+  voiceOptions: { label: string; value: string; gender: "male" | "female" }[];
+  selectedVoice: string;
+  onVoiceChange: (value: string) => void;
+  canStartInterview: boolean;
+  isInterviewActive: boolean;
+  onStartInterview: () => void;
 };
 
 export const InterviewSetupCard = ({
@@ -20,6 +27,12 @@ export const InterviewSetupCard = ({
   onResumeChange,
   jobRole,
   onJobRoleChange,
+  voiceOptions,
+  selectedVoice,
+  onVoiceChange,
+  canStartInterview,
+  isInterviewActive,
+  onStartInterview,
 }: InterviewSetupCardProps) => {
   return (
     <Card className="border-border/70 bg-card/95 backdrop-blur">
@@ -61,6 +74,29 @@ export const InterviewSetupCard = ({
             placeholder="e.g., Frontend Developer, Data Analyst, Product Manager"
           />
         </div>
+
+        <div>
+          <label htmlFor="bot-voice" className="mb-2 block text-sm font-medium text-foreground">
+            Interview Bot Voice
+          </label>
+          <select
+            id="bot-voice"
+            value={selectedVoice}
+            onChange={(e) => onVoiceChange(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <option value="">System default voice</option>
+            {voiceOptions.map((voice) => (
+              <option key={voice.value} value={voice.value}>
+                {voice.label} ({voice.gender})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <Button variant="hero" type="button" onClick={onStartInterview} disabled={!canStartInterview || isInterviewActive}>
+          {isInterviewActive ? "Interview in progress" : "Start interview"}
+        </Button>
       </CardContent>
     </Card>
   );
