@@ -23,14 +23,13 @@ const InterviewBotPage = () => {
   const [finalReport, setFinalReport] = useState<string | null>(null);
   const [interviewEnded, setInterviewEnded] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [listenSecondsLeft, setListenSecondsLeft] = useState(20);
   const [botVoiceEnabled, setBotVoiceEnabled] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<any>(null);
-  const listenStopTimerRef = useRef<number | null>(null);
-  const listenCountdownTimerRef = useRef<number | null>(null);
+  const shouldKeepListeningRef = useRef(false);
+  const finalTranscriptRef = useRef("");
 
   const selectedResume = useMemo(
     () => resumes.find((item) => item.id === selectedResumeId),
@@ -65,29 +64,16 @@ const InterviewBotPage = () => {
 
   useEffect(() => {
     return () => {
+      shouldKeepListeningRef.current = false;
       recognitionRef.current?.stop?.();
-      if (listenStopTimerRef.current) window.clearTimeout(listenStopTimerRef.current);
-      if (listenCountdownTimerRef.current) window.clearInterval(listenCountdownTimerRef.current);
       window.speechSynthesis?.cancel?.();
     };
   }, []);
 
-  const clearListeningTimers = () => {
-    if (listenStopTimerRef.current) {
-      window.clearTimeout(listenStopTimerRef.current);
-      listenStopTimerRef.current = null;
-    }
-    if (listenCountdownTimerRef.current) {
-      window.clearInterval(listenCountdownTimerRef.current);
-      listenCountdownTimerRef.current = null;
-    }
-  };
-
   const stopVoiceInput = () => {
+    shouldKeepListeningRef.current = false;
     recognitionRef.current?.stop?.();
-    clearListeningTimers();
     setIsListening(false);
-    setListenSecondsLeft(20);
   };
 
   const speakText = (text: string) => {
@@ -114,40 +100,44 @@ const InterviewBotPage = () => {
 
     const recognition = new SpeechRecognitionAPI();
     recognition.lang = "en-US";
-    recognition.continuous = false;
+    recognition.continuous = true;
     recognition.interimResults = true;
+    shouldKeepListeningRef.current = true;
+    finalTranscriptRef.current = prompt.trim();
 
     recognition.onstart = () => {
       setIsListening(true);
-      setListenSecondsLeft(20);
-
-      clearListeningTimers();
-
-      listenStopTimerRef.current = window.setTimeout(() => {
-        recognition.stop();
-      }, 20000);
-
-      listenCountdownTimerRef.current = window.setInterval(() => {
-        setListenSecondsLeft((prev) => (prev > 1 ? prev - 1 : 0));
-      }, 1000);
     };
     recognition.onerror = () => {
-      clearListeningTimers();
+      shouldKeepListeningRef.current = false;
       setIsListening(false);
-      setListenSecondsLeft(20);
       toast.error("Could not capture your voice. Please try again.");
     };
     recognition.onend = () => {
-      clearListeningTimers();
+      if (shouldKeepListeningRef.current && !loading && !interviewEnded) {
+        recognition.start();
+        return;
+      }
+
+      shouldKeepListeningRef.current = false;
       setIsListening(false);
-      setListenSecondsLeft(20);
     };
     recognition.onresult = (event: any) => {
-      const transcript = Array.from(event.results)
-        .map((result: any) => result[0]?.transcript ?? "")
-        .join(" ")
-        .trim();
-      setPrompt(transcript);
+      let interimTranscript = "";
+
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        const text = result?.[0]?.transcript?.trim() ?? "";
+        if (!text) continue;
+
+        if (result.isFinal) {
+          finalTranscriptRef.current = `${finalTranscriptRef.current} ${text}`.trim();
+        } else {
+          interimTranscript = `${interimTranscript} ${text}`.trim();
+        }
+      }
+
+      setPrompt(`${finalTranscriptRef.current} ${interimTranscript}`.trim());
     };
 
     recognitionRef.current = recognition;
@@ -265,7 +255,7 @@ const InterviewBotPage = () => {
           <div className="rounded-xl border border-border bg-background/60 p-3">
             <div className="mb-3 flex flex-wrap items-center gap-2">
               <div className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground">
-                Voice mode: {isListening ? `Listening (${listenSecondsLeft}s)` : "Idle"}
+                Voice mode: {isListening ? "Listening continuously" : "Idle"}
               </div>
               <div className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground">
                 Bot audio: {botVoiceEnabled ? "On" : "Off"}
@@ -302,7 +292,7 @@ const InterviewBotPage = () => {
               </Button>
             ) : (
               <Button variant="outline" size="sm" type="button" onClick={startVoiceInput} disabled={loading || !selectedResumeId || !jobRole.trim()}>
-                <Mic className="h-4 w-4" /> Speak answer (20s)
+                <Mic className="h-4 w-4" /> Start listening
               </Button>
             )}
             <Button variant="hero" size="sm" type="button" onClick={completeInterview} disabled={loading || !messages.length || !jobRole.trim()}>
