@@ -74,14 +74,14 @@ const DashboardPage = () => {
     <div className="row g-3 animate-fade-in">
       <div className="col-12 col-md-6 col-xl-3">
         <div className="app-card p-3">
-          <p className="text-muted mb-1">Resume Score</p>
-          <h2 className="display-6 mb-0">{latestAnalysis?.resumeScore ?? "--"}</h2>
+          <p className="text-muted mb-1 text-uppercase small">Resume Score</p>
+          <h2 className="display-6 mb-0 fw-bold">{latestAnalysis?.resumeScore ?? "--"}</h2>
         </div>
       </div>
       <div className="col-12 col-md-6 col-xl-3">
         <div className="app-card p-3">
-          <p className="text-muted mb-1">ATS Score</p>
-          <h2 className="display-6 mb-0">{latestAnalysis?.atsScore ?? "--"}</h2>
+          <p className="text-muted mb-1 text-uppercase small">ATS Score</p>
+          <h2 className="display-6 mb-0 fw-bold">{latestAnalysis?.atsScore ?? "--"}</h2>
         </div>
       </div>
       <div className="col-12 col-xl-6">
@@ -97,19 +97,19 @@ const DashboardPage = () => {
 
       <div className="col-12 col-xl-7">
         <div className="app-card p-3">
-          <h3 className="h5 mb-3">Skills Chart</h3>
+          <h3 className="h5 mb-3 fw-bold">Skills Chart</h3>
           <Bar data={chartData} options={{ responsive: true, plugins: { legend: { display: false } } }} />
         </div>
       </div>
 
       <div className="col-12 col-xl-5">
         <div className="app-card p-3">
-          <h3 className="h5 mb-3">Recent Activity</h3>
+          <h3 className="h5 mb-3 fw-bold">Recent Activity</h3>
           <div className="d-grid gap-2">
             {activity.length > 0 ? (
               activity.map((item) => (
-                <div key={item.id} className="border rounded p-2">
-                  <p className="mb-1 fw-medium">{item.description}</p>
+                <div key={item.id} className="rounded-3 border border-border bg-background/60 p-2">
+                  <p className="mb-1 fw-semibold">{item.description}</p>
                   <small className="text-muted">{new Date(item.created_at).toLocaleString()}</small>
                 </div>
               ))
