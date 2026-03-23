@@ -80,11 +80,17 @@ const UploadPage = () => {
   };
 
   return (
-    <div className="app-card p-4">
+    <div className="app-card p-4 animate-enter">
+      <p className="text-muted text-uppercase small mb-2">Resume intake</p>
       <h1 className="h4 fw-bold mb-3">Upload Resume (PDF)</h1>
       <p className="text-muted">Upload your latest resume and get AI-powered ATS + interview feedback instantly.</p>
       <div className="d-grid gap-3 mt-3">
-        <input className="form-control" type="file" accept=".pdf,application/pdf" onChange={onFileChange} />
+        <input
+          className="h-10 w-full rounded-md border border-input bg-background/70 px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          type="file"
+          accept=".pdf,application/pdf"
+          onChange={onFileChange}
+        />
         <Button variant="hero" disabled={!file || loading} onClick={onUpload}>
           {loading ? "Processing resume..." : "Upload & Analyze"}
         </Button>

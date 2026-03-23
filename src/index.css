@@ -8,101 +8,101 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 33% 98%;
-    --foreground: 218 32% 16%;
+    --background: 210 44% 97%;
+    --foreground: 216 47% 14%;
 
     --card: 0 0% 100%;
-    --card-foreground: 218 32% 16%;
+    --card-foreground: 216 47% 14%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 218 32% 16%;
+    --popover-foreground: 216 47% 14%;
 
-    --primary: 223 90% 56%;
+    --primary: 216 92% 56%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 29% 94%;
-    --secondary-foreground: 218 32% 20%;
+    --secondary: 205 53% 93%;
+    --secondary-foreground: 217 44% 20%;
 
-    --muted: 210 26% 92%;
-    --muted-foreground: 218 15% 43%;
+    --muted: 206 42% 91%;
+    --muted-foreground: 216 19% 41%;
 
-    --accent: 193 89% 42%;
+    --accent: 190 84% 45%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 214 30% 86%;
-    --input: 214 30% 86%;
-    --ring: 223 90% 56%;
+    --border: 210 42% 84%;
+    --input: 210 42% 84%;
+    --ring: 216 92% 56%;
 
-    --radius: 0.8rem;
+    --radius: 1rem;
 
-    --hero-start: 223 90% 56%;
-    --hero-end: 193 89% 42%;
-    --surface-soft: 210 33% 96%;
+    --hero-start: 216 92% 56%;
+    --hero-end: 190 84% 45%;
+    --surface-soft: 208 58% 95%;
     --success: 158 74% 38%;
     --warning: 37 92% 50%;
 
-    --sidebar-background: 0 0% 98%;
+    --sidebar-background: 205 66% 97%;
 
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-foreground: 216 42% 20%;
 
-    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary: 216 92% 56%;
 
     --sidebar-primary-foreground: 0 0% 98%;
 
-    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent: 205 60% 94%;
 
-    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-accent-foreground: 216 42% 20%;
 
-    --sidebar-border: 220 13% 91%;
+    --sidebar-border: 210 42% 84%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
-    --background: 221 40% 8%;
-    --foreground: 213 31% 92%;
+    --background: 220 48% 8%;
+    --foreground: 204 42% 94%;
 
-    --card: 221 35% 11%;
-    --card-foreground: 213 31% 92%;
+    --card: 220 44% 11%;
+    --card-foreground: 204 42% 94%;
 
-    --popover: 221 35% 11%;
-    --popover-foreground: 213 31% 92%;
+    --popover: 220 44% 11%;
+    --popover-foreground: 204 42% 94%;
 
-    --primary: 223 90% 62%;
+    --primary: 214 92% 66%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 26% 19%;
-    --secondary-foreground: 213 31% 92%;
+    --secondary: 218 30% 18%;
+    --secondary-foreground: 204 42% 94%;
 
-    --muted: 220 22% 17%;
-    --muted-foreground: 215 18% 67%;
+    --muted: 219 29% 16%;
+    --muted-foreground: 210 24% 70%;
 
-    --accent: 193 89% 46%;
+    --accent: 190 84% 49%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 220 20% 22%;
-    --input: 220 20% 22%;
-    --ring: 223 90% 62%;
+    --border: 219 25% 23%;
+    --input: 219 25% 23%;
+    --ring: 214 92% 66%;
 
-    --hero-start: 223 90% 62%;
-    --hero-end: 193 89% 46%;
-    --surface-soft: 220 26% 14%;
+    --hero-start: 214 92% 66%;
+    --hero-end: 190 84% 49%;
+    --surface-soft: 218 33% 13%;
     --success: 158 74% 45%;
     --warning: 37 92% 56%;
 
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-background: 219 43% 10%;
+    --sidebar-foreground: 204 42% 94%;
+    --sidebar-primary: 214 92% 66%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-accent: 219 27% 16%;
+    --sidebar-accent-foreground: 204 42% 94%;
+    --sidebar-border: 219 27% 16%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
@@ -116,18 +116,19 @@ All colors MUST be HSL.
     @apply bg-background text-foreground antialiased;
     font-family: "Segoe UI", system-ui, sans-serif;
     background-image:
-      radial-gradient(circle at 15% 10%, hsl(var(--hero-start) / 0.1), transparent 40%),
-      radial-gradient(circle at 85% 5%, hsl(var(--hero-end) / 0.12), transparent 30%);
+      radial-gradient(circle at 8% 8%, hsl(var(--hero-start) / 0.16), transparent 38%),
+      radial-gradient(circle at 92% 4%, hsl(var(--hero-end) / 0.2), transparent 34%),
+      radial-gradient(circle at 40% 100%, hsl(var(--primary) / 0.08), transparent 46%);
   }
 }
 
 @layer components {
   .app-card {
-    @apply rounded-xl border border-border bg-card shadow-soft transition-transform duration-300 hover:-translate-y-0.5;
+    @apply rounded-2xl border border-border/80 bg-card shadow-soft backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.45)];
   }
 
   .hero-gradient {
-    background: linear-gradient(125deg, hsl(var(--hero-start)), hsl(var(--hero-end)));
+    background: linear-gradient(130deg, hsl(var(--hero-start)), hsl(var(--hero-end)));
   }
 
   .progress-track {
@@ -136,5 +137,21 @@ All colors MUST be HSL.
 
   .progress-fill {
     @apply h-full rounded-full hero-gradient;
+  }
+
+  .page-shell {
+    @apply container relative py-5;
+  }
+
+  .page-shell::before {
+    content: "";
+    position: absolute;
+    inset: 1.25rem 0 auto 0;
+    height: 14rem;
+    border-radius: 2rem;
+    background: linear-gradient(130deg, hsl(var(--hero-start) / 0.16), hsl(var(--hero-end) / 0.14));
+    filter: blur(24px);
+    pointer-events: none;
+    z-index: -1;
   }
 }
