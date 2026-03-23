@@ -48,3 +48,23 @@ export const chatWithInterviewBot = async (resumeText: string, messages: { role:
 
   return data.reply as string;
 };
+
+export const runInterviewBot = async (
+  resumeText: string,
+  messages: { role: string; content: string }[],
+  options?: { jobRole?: string; mode?: "chat" | "report" },
+) => {
+  const { data, error } = await supabase.functions.invoke("interview-chat", {
+    body: {
+      resumeText,
+      messages,
+      jobRole: options?.jobRole ?? "",
+      mode: options?.mode ?? "chat",
+    },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data?.success) throw new Error(data?.error || "Interview bot error");
+
+  return data.reply as string;
+};
