@@ -43,6 +43,8 @@ serve(async (req) => {
     const body = await req.json();
     const resumeText = typeof body.resumeText === "string" ? body.resumeText.trim() : "";
     const messages = Array.isArray(body.messages) ? body.messages : [];
+    const jobRole = typeof body.jobRole === "string" ? body.jobRole.trim() : "";
+    const mode = body.mode === "report" ? "report" : "chat";
 
     if (!resumeText || !messages.length) {
       return new Response(JSON.stringify({ success: false, error: "resumeText and messages are required" }), {
@@ -65,10 +67,28 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are an expert HR interview coach.
+            content: mode === "report"
+              ? `You are an expert HR interview evaluator.
+
+Generate a final interview report based on the full conversation.
+
+Output format (plain text, clean markdown style headings allowed):
+1) Overall performance score (1-10)
+2) Role fit for: ${jobRole || "the selected role"}
+3) Top strengths shown
+4) Biggest improvement areas
+5) Communication feedback
+6) Technical depth feedback
+7) 5-point action plan for next interview
+
+Be direct, practical, and concise.
+
+Candidate resume:
+${resumeText}`
+              : `You are an expert HR interview coach.
 
 Goals:
-1) Ask one interview question at a time based on the candidate resume.
+1) Ask one interview question at a time based on the candidate resume and target job role.
 2) Evaluate the user's answers with practical feedback.
 3) If the user asks for an answer (example: "give me answer", "show ideal answer", "model answer"), provide a strong sample answer for the latest question.
 
@@ -87,6 +107,8 @@ Response rules:
   - **Tips to personalize it**
 
 Keep responses concise, practical, and interview-ready.
+
+Target role: ${jobRole || "Not provided"}
 
 Candidate resume:
 ${resumeText}`,
