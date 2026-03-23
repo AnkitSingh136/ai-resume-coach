@@ -13,6 +13,8 @@ type InterviewSetupCardProps = {
   onResumeChange: (value: string) => void;
   jobRole: string;
   onJobRoleChange: (value: string) => void;
+  speechLanguage: string;
+  onSpeechLanguageChange: (value: string) => void;
   voiceOptions: { label: string; value: string; gender: "male" | "female" }[];
   selectedVoice: string;
   onVoiceChange: (value: string) => void;
@@ -27,6 +29,8 @@ export const InterviewSetupCard = ({
   onResumeChange,
   jobRole,
   onJobRoleChange,
+  speechLanguage,
+  onSpeechLanguageChange,
   voiceOptions,
   selectedVoice,
   onVoiceChange,
@@ -73,6 +77,22 @@ export const InterviewSetupCard = ({
             onChange={(e) => onJobRoleChange(e.target.value)}
             placeholder="e.g., Frontend Developer, Data Analyst, Product Manager"
           />
+        </div>
+
+        <div>
+          <label htmlFor="speech-language" className="mb-2 block text-sm font-medium text-foreground">
+            Speech Language / Accent
+          </label>
+          <select
+            id="speech-language"
+            value={speechLanguage}
+            onChange={(e) => onSpeechLanguageChange(e.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <option value="en-US">English (US)</option>
+            <option value="en-GB">English (UK)</option>
+            <option value="en-IN">English (India)</option>
+          </select>
         </div>
 
         <div>

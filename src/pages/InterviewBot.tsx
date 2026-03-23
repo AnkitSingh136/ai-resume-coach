@@ -52,6 +52,7 @@ const InterviewBotPage = () => {
   const [liveTranscript, setLiveTranscript] = useState("");
   const [micLevel, setMicLevel] = useState(0.08);
   const [botVoiceEnabled, setBotVoiceEnabled] = useState(true);
+  const [speechLanguage, setSpeechLanguage] = useState("en-US");
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoiceUri, setSelectedVoiceUri] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -297,7 +298,7 @@ const InterviewBotPage = () => {
     }
 
     const recognition = new SpeechRecognitionAPI();
-    recognition.lang = "en-US";
+    recognition.lang = speechLanguage;
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.maxAlternatives = 3;
@@ -528,6 +529,8 @@ const InterviewBotPage = () => {
         onResumeChange={setSelectedResumeId}
         jobRole={jobRole}
         onJobRoleChange={setJobRole}
+        speechLanguage={speechLanguage}
+        onSpeechLanguageChange={setSpeechLanguage}
         voiceOptions={voiceOptions}
         selectedVoice={selectedVoiceUri}
         onVoiceChange={setSelectedVoiceUri}
