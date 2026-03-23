@@ -58,7 +58,7 @@ const UploadPage = () => {
           improvement_suggestions: analysis.suggestions,
           best_suited_roles: analysis.bestRoles,
           interview_questions: analysis.interviewQuestions,
-          full_analysis: analysis.raw,
+          full_analysis: analysis.raw as any,
         }])
         .select("id")
         .single();
