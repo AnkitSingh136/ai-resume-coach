@@ -8,55 +8,55 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 210 44% 97%;
-    --foreground: 216 47% 14%;
+    --background: 222 44% 7%;
+    --foreground: 210 38% 94%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 216 47% 14%;
+    --card: 222 36% 10%;
+    --card-foreground: 210 38% 94%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 216 47% 14%;
+    --popover: 222 36% 10%;
+    --popover-foreground: 210 38% 94%;
 
-    --primary: 216 92% 56%;
+    --primary: 201 96% 56%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 205 53% 93%;
-    --secondary-foreground: 217 44% 20%;
+    --secondary: 221 25% 17%;
+    --secondary-foreground: 210 38% 94%;
 
-    --muted: 206 42% 91%;
-    --muted-foreground: 216 19% 41%;
+    --muted: 221 24% 15%;
+    --muted-foreground: 215 18% 68%;
 
-    --accent: 190 84% 45%;
+    --accent: 185 90% 46%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 210 42% 84%;
-    --input: 210 42% 84%;
-    --ring: 216 92% 56%;
+    --border: 220 23% 22%;
+    --input: 220 23% 22%;
+    --ring: 201 96% 56%;
 
     --radius: 1rem;
 
-    --hero-start: 216 92% 56%;
-    --hero-end: 190 84% 45%;
-    --surface-soft: 208 58% 95%;
+    --hero-start: 201 96% 56%;
+    --hero-end: 185 90% 46%;
+    --surface-soft: 223 31% 12%;
     --success: 158 74% 38%;
     --warning: 37 92% 50%;
 
-    --sidebar-background: 205 66% 97%;
+    --sidebar-background: 223 34% 10%;
 
-    --sidebar-foreground: 216 42% 20%;
+    --sidebar-foreground: 210 38% 94%;
 
-    --sidebar-primary: 216 92% 56%;
+    --sidebar-primary: 201 96% 56%;
 
     --sidebar-primary-foreground: 0 0% 98%;
 
-    --sidebar-accent: 205 60% 94%;
+    --sidebar-accent: 221 27% 15%;
 
-    --sidebar-accent-foreground: 216 42% 20%;
+    --sidebar-accent-foreground: 210 38% 94%;
 
-    --sidebar-border: 210 42% 84%;
+    --sidebar-border: 220 23% 22%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
@@ -114,24 +114,24 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: "Segoe UI", system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
     background-image:
-      radial-gradient(circle at 8% 8%, hsl(var(--hero-start) / 0.16), transparent 38%),
-      radial-gradient(circle at 92% 4%, hsl(var(--hero-end) / 0.2), transparent 34%),
-      radial-gradient(circle at 40% 100%, hsl(var(--primary) / 0.08), transparent 46%);
+      radial-gradient(circle at 10% 10%, hsl(var(--hero-start) / 0.3), transparent 36%),
+      radial-gradient(circle at 90% 2%, hsl(var(--hero-end) / 0.22), transparent 34%),
+      linear-gradient(160deg, hsl(var(--background)), hsl(222 46% 5%));
   }
 }
 
 @layer components {
   .app-card {
-    @apply relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-soft backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
+    @apply relative overflow-hidden rounded-2xl border border-border/90 bg-card/95 shadow-soft backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_20px_60px_-26px_hsl(var(--primary)/0.6)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
   }
 
   .app-card::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(120deg, hsl(var(--primary) / 0.08), hsl(var(--accent) / 0.03) 35%, transparent 72%);
+    background: linear-gradient(120deg, hsl(var(--primary) / 0.15), hsl(var(--accent) / 0.08) 38%, transparent 74%);
     opacity: 0;
     transition: opacity 280ms ease;
     pointer-events: none;
@@ -161,10 +161,10 @@ All colors MUST be HSL.
     content: "";
     position: absolute;
     inset: 1.25rem 0 auto 0;
-    height: 14rem;
+    height: 12rem;
     border-radius: 2rem;
-    background: linear-gradient(130deg, hsl(var(--hero-start) / 0.16), hsl(var(--hero-end) / 0.14));
-    filter: blur(24px);
+    background: linear-gradient(130deg, hsl(var(--hero-start) / 0.2), hsl(var(--hero-end) / 0.18));
+    filter: blur(28px);
     pointer-events: none;
     z-index: -1;
   }
