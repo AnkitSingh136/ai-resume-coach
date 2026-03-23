@@ -120,7 +120,7 @@ const InterviewBotPage = () => {
         const localDataArray = dataArrayRef.current;
         if (!localAnalyser || !localDataArray) return;
 
-        localAnalyser.getByteFrequencyData(localDataArray);
+        localAnalyser.getByteFrequencyData(localDataArray as Uint8Array);
         const total = localDataArray.reduce((sum, value) => sum + value, 0);
         const average = total / localDataArray.length / 255;
         setMicLevel(Math.max(0.08, Math.min(1, average * 2.2)));
