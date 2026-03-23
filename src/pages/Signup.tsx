@@ -58,21 +58,21 @@ const SignupPage = () => {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
+                  required />
+                
               </div>
               <Button type="submit" variant="hero" disabled={loading}>
                 {loading ? "Creating account..." : "Create account"}
               </Button>
             </form>
-            <p className="mt-3 mb-0 text-muted">
+            <p className="mt-3 mb-0 text-card-foreground">
               Already have an account? <Link to="/login">Login</Link>
             </p>
           </div>
         </div>
       </div>
-    </div>
-  );
+    </div>);
+
 };
 
 export default SignupPage;
