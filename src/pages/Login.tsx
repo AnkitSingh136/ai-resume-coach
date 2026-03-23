@@ -20,7 +20,12 @@ const LoginPage = () => {
     setLoading(false);
 
     if (error) {
-      toast.error(error);
+      const normalized = error.toLowerCase();
+      if (normalized.includes("email not confirmed") || normalized.includes("email_not_confirmed")) {
+        toast.error("Email not confirmed. Please click the confirmation link sent to your inbox.");
+      } else {
+        toast.error(error);
+      }
       return;
     }
 
