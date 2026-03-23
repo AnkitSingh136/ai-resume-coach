@@ -23,11 +23,14 @@ const InterviewBotPage = () => {
   const [finalReport, setFinalReport] = useState<string | null>(null);
   const [interviewEnded, setInterviewEnded] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  const [listenSecondsLeft, setListenSecondsLeft] = useState(20);
   const [botVoiceEnabled, setBotVoiceEnabled] = useState(true);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<any>(null);
+  const listenStopTimerRef = useRef<number | null>(null);
+  const listenCountdownTimerRef = useRef<number | null>(null);
 
   const selectedResume = useMemo(
     () => resumes.find((item) => item.id === selectedResumeId),
@@ -63,9 +66,29 @@ const InterviewBotPage = () => {
   useEffect(() => {
     return () => {
       recognitionRef.current?.stop?.();
+      if (listenStopTimerRef.current) window.clearTimeout(listenStopTimerRef.current);
+      if (listenCountdownTimerRef.current) window.clearInterval(listenCountdownTimerRef.current);
       window.speechSynthesis?.cancel?.();
     };
   }, []);
+
+  const clearListeningTimers = () => {
+    if (listenStopTimerRef.current) {
+      window.clearTimeout(listenStopTimerRef.current);
+      listenStopTimerRef.current = null;
+    }
+    if (listenCountdownTimerRef.current) {
+      window.clearInterval(listenCountdownTimerRef.current);
+      listenCountdownTimerRef.current = null;
+    }
+  };
+
+  const stopVoiceInput = () => {
+    recognitionRef.current?.stop?.();
+    clearListeningTimers();
+    setIsListening(false);
+    setListenSecondsLeft(20);
+  };
 
   const speakText = (text: string) => {
     if (!botVoiceEnabled || typeof window === "undefined" || !window.speechSynthesis) return;
@@ -94,12 +117,31 @@ const InterviewBotPage = () => {
     recognition.continuous = false;
     recognition.interimResults = true;
 
-    recognition.onstart = () => setIsListening(true);
+    recognition.onstart = () => {
+      setIsListening(true);
+      setListenSecondsLeft(20);
+
+      clearListeningTimers();
+
+      listenStopTimerRef.current = window.setTimeout(() => {
+        recognition.stop();
+      }, 20000);
+
+      listenCountdownTimerRef.current = window.setInterval(() => {
+        setListenSecondsLeft((prev) => (prev > 1 ? prev - 1 : 0));
+      }, 1000);
+    };
     recognition.onerror = () => {
+      clearListeningTimers();
       setIsListening(false);
+      setListenSecondsLeft(20);
       toast.error("Could not capture your voice. Please try again.");
     };
-    recognition.onend = () => setIsListening(false);
+    recognition.onend = () => {
+      clearListeningTimers();
+      setIsListening(false);
+      setListenSecondsLeft(20);
+    };
     recognition.onresult = (event: any) => {
       const transcript = Array.from(event.results)
         .map((result: any) => result[0]?.transcript ?? "")
@@ -130,6 +172,8 @@ const InterviewBotPage = () => {
   const onSend = async (event: FormEvent) => {
     event.preventDefault();
     if (!prompt.trim() || !user || !selectedResumeId || !jobRole.trim() || interviewEnded) return;
+
+    stopVoiceInput();
 
     if (!selectedResume?.extracted_text) {
       toast.error("Please select a resume with extracted text.");
@@ -218,7 +262,17 @@ const InterviewBotPage = () => {
           </p>
         </CardHeader>
         <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
-          <div className="flex flex-wrap gap-2">
+          <div className="rounded-xl border border-border bg-background/60 p-3">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <div className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground">
+                Voice mode: {isListening ? `Listening (${listenSecondsLeft}s)` : "Idle"}
+              </div>
+              <div className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground">
+                Bot audio: {botVoiceEnabled ? "On" : "Off"}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" type="button" onClick={() => setQuickPrompt("Ask me the first interview question.")}> 
               <Sparkles className="h-4 w-4" /> First question
             </Button>
@@ -242,13 +296,19 @@ const InterviewBotPage = () => {
               {botVoiceEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
               {botVoiceEnabled ? "Bot voice on" : "Bot voice off"}
             </Button>
-            <Button variant="outline" size="sm" type="button" onClick={startVoiceInput} disabled={loading || !selectedResumeId || !jobRole.trim()}>
-              {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              {isListening ? "Listening..." : "Speak answer"}
-            </Button>
+            {isListening ? (
+              <Button variant="outline" size="sm" type="button" onClick={stopVoiceInput}>
+                <MicOff className="h-4 w-4" /> Stop listening
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" type="button" onClick={startVoiceInput} disabled={loading || !selectedResumeId || !jobRole.trim()}>
+                <Mic className="h-4 w-4" /> Speak answer (20s)
+              </Button>
+            )}
             <Button variant="hero" size="sm" type="button" onClick={completeInterview} disabled={loading || !messages.length || !jobRole.trim()}>
               <FileText className="h-4 w-4" /> End + report
             </Button>
+            </div>
           </div>
 
           <ScrollArea className="h-[54vh] rounded-xl border border-border bg-background/60" ref={viewportRef}>
