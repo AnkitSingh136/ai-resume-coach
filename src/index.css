@@ -8,101 +8,101 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    --background: 222 44% 7%;
-    --foreground: 210 38% 94%;
+    --background: 220 40% 6%;
+    --foreground: 210 40% 96%;
 
-    --card: 222 36% 10%;
-    --card-foreground: 210 38% 94%;
+    --card: 221 34% 11%;
+    --card-foreground: 210 40% 96%;
 
-    --popover: 222 36% 10%;
-    --popover-foreground: 210 38% 94%;
+    --popover: 221 34% 11%;
+    --popover-foreground: 210 40% 96%;
 
-    --primary: 201 96% 56%;
+    --primary: 194 100% 62%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 221 25% 17%;
-    --secondary-foreground: 210 38% 94%;
+    --secondary: 221 24% 17%;
+    --secondary-foreground: 210 40% 95%;
 
-    --muted: 221 24% 15%;
-    --muted-foreground: 215 18% 68%;
+    --muted: 221 22% 15%;
+    --muted-foreground: 214 22% 72%;
 
-    --accent: 185 90% 46%;
+    --accent: 174 86% 46%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 220 23% 22%;
-    --input: 220 23% 22%;
-    --ring: 201 96% 56%;
+    --border: 218 24% 24%;
+    --input: 218 24% 24%;
+    --ring: 194 100% 62%;
 
     --radius: 1rem;
 
-    --hero-start: 201 96% 56%;
-    --hero-end: 185 90% 46%;
-    --surface-soft: 223 31% 12%;
+    --hero-start: 194 100% 62%;
+    --hero-end: 174 86% 46%;
+    --surface-soft: 221 30% 12%;
     --success: 158 74% 38%;
     --warning: 37 92% 50%;
 
-    --sidebar-background: 223 34% 10%;
+    --sidebar-background: 222 36% 10%;
 
-    --sidebar-foreground: 210 38% 94%;
+    --sidebar-foreground: 210 40% 95%;
 
-    --sidebar-primary: 201 96% 56%;
+    --sidebar-primary: 194 100% 62%;
 
     --sidebar-primary-foreground: 0 0% 98%;
 
-    --sidebar-accent: 221 27% 15%;
+    --sidebar-accent: 221 24% 16%;
 
-    --sidebar-accent-foreground: 210 38% 94%;
+    --sidebar-accent-foreground: 210 40% 95%;
 
-    --sidebar-border: 220 23% 22%;
+    --sidebar-border: 218 24% 24%;
 
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
   .dark {
-    --background: 220 48% 8%;
-    --foreground: 204 42% 94%;
+    --background: 220 46% 7%;
+    --foreground: 206 42% 95%;
 
-    --card: 220 44% 11%;
-    --card-foreground: 204 42% 94%;
+    --card: 220 38% 12%;
+    --card-foreground: 206 42% 95%;
 
-    --popover: 220 44% 11%;
-    --popover-foreground: 204 42% 94%;
+    --popover: 220 38% 12%;
+    --popover-foreground: 206 42% 95%;
 
-    --primary: 214 92% 66%;
+    --primary: 196 100% 64%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 218 30% 18%;
-    --secondary-foreground: 204 42% 94%;
+    --secondary: 219 29% 18%;
+    --secondary-foreground: 206 42% 95%;
 
-    --muted: 219 29% 16%;
-    --muted-foreground: 210 24% 70%;
+    --muted: 219 27% 16%;
+    --muted-foreground: 210 22% 73%;
 
-    --accent: 190 84% 49%;
+    --accent: 175 84% 47%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 219 25% 23%;
-    --input: 219 25% 23%;
-    --ring: 214 92% 66%;
+    --border: 219 24% 25%;
+    --input: 219 24% 25%;
+    --ring: 196 100% 64%;
 
-    --hero-start: 214 92% 66%;
-    --hero-end: 190 84% 49%;
-    --surface-soft: 218 33% 13%;
+    --hero-start: 196 100% 64%;
+    --hero-end: 175 84% 47%;
+    --surface-soft: 218 31% 13%;
     --success: 158 74% 45%;
     --warning: 37 92% 56%;
 
-    --sidebar-background: 219 43% 10%;
-    --sidebar-foreground: 204 42% 94%;
-    --sidebar-primary: 214 92% 66%;
+    --sidebar-background: 219 40% 10%;
+    --sidebar-foreground: 206 42% 95%;
+    --sidebar-primary: 196 100% 64%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 219 27% 16%;
-    --sidebar-accent-foreground: 204 42% 94%;
-    --sidebar-border: 219 27% 16%;
+    --sidebar-accent: 219 25% 17%;
+    --sidebar-accent-foreground: 206 42% 95%;
+    --sidebar-border: 219 24% 25%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
@@ -116,22 +116,22 @@ All colors MUST be HSL.
     @apply bg-background text-foreground antialiased;
     font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
     background-image:
-      radial-gradient(circle at 10% 10%, hsl(var(--hero-start) / 0.3), transparent 36%),
-      radial-gradient(circle at 90% 2%, hsl(var(--hero-end) / 0.22), transparent 34%),
-      linear-gradient(160deg, hsl(var(--background)), hsl(222 46% 5%));
+      radial-gradient(circle at 12% 12%, hsl(var(--hero-start) / 0.28), transparent 34%),
+      radial-gradient(circle at 88% 0%, hsl(var(--hero-end) / 0.24), transparent 32%),
+      linear-gradient(160deg, hsl(var(--background)), hsl(221 52% 4%));
   }
 }
 
 @layer components {
   .app-card {
-    @apply relative overflow-hidden rounded-2xl border border-border/90 bg-card/95 shadow-soft backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_20px_60px_-26px_hsl(var(--primary)/0.6)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
+    @apply relative overflow-hidden rounded-2xl border border-border/80 bg-card/80 shadow-[0_20px_60px_-34px_hsl(var(--primary)/0.55)] backdrop-blur-2xl transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-[0_26px_80px_-34px_hsl(var(--primary)/0.72)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
   }
 
   .app-card::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(120deg, hsl(var(--primary) / 0.15), hsl(var(--accent) / 0.08) 38%, transparent 74%);
+    background: linear-gradient(120deg, hsl(var(--primary) / 0.2), hsl(var(--accent) / 0.14) 40%, transparent 76%);
     opacity: 0;
     transition: opacity 280ms ease;
     pointer-events: none;
