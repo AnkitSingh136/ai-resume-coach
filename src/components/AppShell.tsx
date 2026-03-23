@@ -1,7 +1,8 @@
 import { useTheme } from "next-themes";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Upload, Search, MessageSquare, User, LogOut, Moon, Sun } from "lucide-react";
+import { LayoutDashboard, Upload, Search, MessageSquare, User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/lib/auth";
 
 const navItems = [
@@ -15,10 +16,9 @@ const navItems = [
 
 export const AppShell = () => {
   const { signOut, user } = useAuth();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
-  const isDark = resolvedTheme === "dark";
 
   return (
     <div className="container-fluid min-vh-100 py-3 py-lg-4 position-relative">
@@ -58,15 +58,6 @@ export const AppShell = () => {
                 type="button"
                 variant="soft"
                 className="justify-content-start"
-                onClick={() => setTheme(isDark ? "light" : "dark")}
-              >
-                {isDark ? <Sun size={16} /> : <Moon size={16} />}
-                {isDark ? "Light Mode" : "Dark Mode"}
-              </Button>
-              <Button
-                type="button"
-                variant="soft"
-                className="justify-content-start"
                 onClick={async () => {
                   await signOut();
                   navigate("/login");
@@ -84,7 +75,22 @@ export const AppShell = () => {
               <p className="text-muted mb-1 text-uppercase small">Session active</p>
               <h2 className="h5 mb-0 fw-black">{user?.email}</h2>
             </div>
-            <div className="rounded-3 border-2 border-border bg-background px-3 py-2 text-sm text-foreground/85">Neo Brutalist Interview Workspace</div>
+            <div className="d-flex flex-column flex-sm-row align-items-sm-center gap-2">
+              <div className="rounded-3 border-2 border-border bg-background px-3 py-2 text-sm text-foreground/85">Neo Brutalist Interview Workspace</div>
+              <div className="d-flex align-items-center gap-2 rounded-3 border-2 border-border bg-background px-2 py-1">
+                <span className="small text-muted text-uppercase">Theme</span>
+                <Select value={theme ?? "dark"} onValueChange={(value) => setTheme(value)}>
+                  <SelectTrigger className="h-8 w-[120px] border-0 bg-transparent px-2 text-sm focus:ring-0 focus:ring-offset-0">
+                    <SelectValue placeholder="Theme" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="dark">Dark</SelectItem>
+                    <SelectItem value="light">Light</SelectItem>
+                    <SelectItem value="system">System</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </div>
           <div key={location.pathname} className="route-transition">
             <Outlet />
