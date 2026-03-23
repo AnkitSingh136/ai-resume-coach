@@ -1,6 +1,9 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { chatWithInterviewBot } from "@/lib/ai";
@@ -15,6 +18,12 @@ const InterviewBotPage = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedResume = useMemo(
+    () => resumes.find((item) => item.id === selectedResumeId),
+    [resumes, selectedResumeId],
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -29,6 +38,16 @@ const InterviewBotPage = () => {
         if (data?.[0]) setSelectedResumeId(data[0].id);
       });
   }, [user]);
+
+  useEffect(() => {
+    if (!viewportRef.current) return;
+    viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
+  }, [messages]);
+
+  useEffect(() => {
+    setMessages([]);
+    setSessionId(null);
+  }, [selectedResumeId]);
 
   const ensureSession = async () => {
     if (!user) return null;
@@ -49,8 +68,7 @@ const InterviewBotPage = () => {
     event.preventDefault();
     if (!prompt.trim() || !user || !selectedResumeId) return;
 
-    const resume = resumes.find((item) => item.id === selectedResumeId);
-    if (!resume?.extracted_text) {
+    if (!selectedResume?.extracted_text) {
       toast.error("Please select a resume with extracted text.");
       return;
     }
@@ -72,7 +90,7 @@ const InterviewBotPage = () => {
         content: currentPrompt,
       });
 
-      const reply = await chatWithInterviewBot(resume.extracted_text, nextMessages);
+      const reply = await chatWithInterviewBot(selectedResume.extracted_text, nextMessages);
       const withReply = [...nextMessages, { role: "assistant" as const, content: reply }];
       setMessages(withReply);
 
@@ -89,53 +107,119 @@ const InterviewBotPage = () => {
     }
   };
 
+  const setQuickPrompt = (value: string) => {
+    setPrompt(value);
+  };
+
   return (
-    <div className="app-card p-4">
-      <h1 className="h4 fw-bold mb-3">AI HR Interview Chatbot</h1>
-      <div className="mb-3">
-        <select
-          className="form-select"
-          value={selectedResumeId}
-          onChange={(e) => setSelectedResumeId(e.target.value)}
-          required
-        >
-          <option value="">Select a resume</option>
-          {resumes.map((resume) => (
-            <option key={resume.id} value={resume.id}>
-              {resume.file_name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="app-card p-3 mb-3" style={{ maxHeight: "55vh", overflowY: "auto" }}>
-        {messages.length === 0 ? (
-          <p className="text-muted mb-0">Start by saying: “Ask me a first interview question.”</p>
-        ) : (
-          <div className="d-grid gap-2">
-            {messages.map((message, idx) => (
-              <div
-                key={`msg-${idx}`}
-                className={`p-2 rounded ${message.role === "assistant" ? "bg-secondary" : "border"}`}
-              >
-                <strong>{message.role === "assistant" ? "HR Bot" : "You"}:</strong> {message.content}
-              </div>
+    <div className="space-y-4">
+      <Card className="border-border/70 bg-card/95 backdrop-blur">
+        <CardHeader className="space-y-1 pb-4">
+          <CardTitle className="text-xl">AI HR Interview Coach</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Practice realistic interview rounds, get feedback, and request ideal answers anytime.
+          </p>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <label htmlFor="resume-select" className="mb-2 block text-sm font-medium text-foreground">
+            Select Resume
+          </label>
+          <select
+            id="resume-select"
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            value={selectedResumeId}
+            onChange={(e) => setSelectedResumeId(e.target.value)}
+            required
+          >
+            <option value="">Select a resume</option>
+            {resumes.map((resume) => (
+              <option key={resume.id} value={resume.id}>
+                {resume.file_name}
+              </option>
             ))}
-          </div>
-        )}
-      </div>
+          </select>
+        </CardContent>
+      </Card>
 
-      <form className="d-flex gap-2" onSubmit={onSend}>
-        <input
-          className="form-control"
-          value={prompt}
-          onChange={(e) => setPrompt(e.target.value)}
-          placeholder="Type your answer or ask for a new question..."
-        />
-        <Button type="submit" variant="hero" disabled={loading}>
-          {loading ? "Sending..." : "Send"}
-        </Button>
-      </form>
+      <Card className="border-border/70 bg-card/95 backdrop-blur">
+        <CardContent className="space-y-4 p-4 sm:p-6">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" type="button" onClick={() => setQuickPrompt("Ask me the first interview question.")}> 
+              First question
+            </Button>
+            <Button
+              variant="soft"
+              size="sm"
+              type="button"
+              onClick={() => setQuickPrompt("Please give me an ideal answer to your last question.")}
+            >
+              Show ideal answer
+            </Button>
+            <Button
+              variant="soft"
+              size="sm"
+              type="button"
+              onClick={() => setQuickPrompt("Rate my last answer and tell me how to improve it.")}
+            >
+              Rate my answer
+            </Button>
+          </div>
+
+          <div className="h-[54vh] overflow-y-auto rounded-xl border border-border bg-background/60" ref={viewportRef}>
+            <div className="space-y-3 p-4">
+                {messages.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Start with “Ask me the first interview question.”</p>
+                ) : (
+                  messages.map((message, idx) => (
+                    <div
+                      key={`msg-${idx}`}
+                      className={`flex gap-3 ${message.role === "assistant" ? "justify-start" : "justify-end"}`}
+                    >
+                      {message.role === "assistant" && (
+                        <Avatar className="h-8 w-8 border border-border">
+                          <AvatarFallback className="text-xs font-semibold">HR</AvatarFallback>
+                        </Avatar>
+                      )}
+
+                      <div
+                        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
+                          message.role === "assistant"
+                            ? "border border-border bg-card text-card-foreground"
+                            : "hero-gradient text-primary-foreground"
+                        }`}
+                      >
+                        <p className="mb-1 text-xs font-semibold uppercase tracking-wide opacity-80">
+                          {message.role === "assistant" ? "HR Coach" : "You"}
+                        </p>
+                        <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                      </div>
+
+                      {message.role === "user" && (
+                        <Avatar className="h-8 w-8 border border-border">
+                          <AvatarFallback className="text-xs font-semibold">YU</AvatarFallback>
+                        </Avatar>
+                      )}
+                    </div>
+                  ))
+                )}
+            </div>
+          </div>
+
+          <form className="flex flex-col gap-2 sm:flex-row" onSubmit={onSend}>
+            <Input
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              placeholder="Type your answer, or ask: 'Give me an ideal answer to this question'"
+              disabled={loading || !selectedResumeId}
+            />
+            <Button type="submit" variant="hero" disabled={loading || !prompt.trim() || !selectedResumeId}>
+              {loading ? "Sending..." : "Send"}
+            </Button>
+          </form>
+
+          {!selectedResumeId && <p className="text-xs text-muted-foreground">Select a resume to start interview practice.</p>}
+        </CardContent>
+      </Card>
     </div>
   );
 };
