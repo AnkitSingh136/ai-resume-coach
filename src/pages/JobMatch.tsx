@@ -1,0 +1,130 @@
+import { FormEvent, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { matchJobWithAI } from "@/lib/ai";
+import type { JobMatchPayload } from "@/types/app";
+
+const JobMatchPage = () => {
+  const { user } = useAuth();
+  const [jobDescription, setJobDescription] = useState("");
+  const [resumes, setResumes] = useState<{ id: string; file_name: string; extracted_text: string | null }[]>([]);
+  const [selectedResumeId, setSelectedResumeId] = useState("");
+  const [result, setResult] = useState<JobMatchPayload | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+
+    supabase
+      .from("resumes")
+      .select("id, file_name, extracted_text")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        setResumes(data ?? []);
+        if (data?.[0]) setSelectedResumeId(data[0].id);
+      });
+  }, [user]);
+
+  const onSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!selectedResumeId || !user) return;
+
+    const resume = resumes.find((item) => item.id === selectedResumeId);
+    if (!resume?.extracted_text) {
+      toast.error("This resume has no extracted text. Please re-upload it.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const match = await matchJobWithAI(resume.extracted_text, jobDescription);
+      setResult(match);
+
+      await supabase.from("job_matches").insert({
+        user_id: user.id,
+        resume_id: selectedResumeId,
+        job_description: jobDescription,
+        match_percentage: match.matchPercentage,
+        missing_skills: match.missingSkills,
+        improvement_suggestions: match.improvementSuggestions,
+        full_match: match.raw,
+      });
+
+      await supabase
+        .from("recent_activities")
+        .insert({ user_id: user.id, activity_type: "job-match", description: "Ran resume vs job description match" });
+
+      toast.success("Job match analysis complete.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Job match failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="app-card p-4">
+      <h1 className="h4 fw-bold mb-3">Job Description vs Resume Match</h1>
+      <form className="d-grid gap-3" onSubmit={onSubmit}>
+        <select
+          className="form-select"
+          value={selectedResumeId}
+          onChange={(e) => setSelectedResumeId(e.target.value)}
+          required
+        >
+          <option value="">Select a resume</option>
+          {resumes.map((resume) => (
+            <option key={resume.id} value={resume.id}>
+              {resume.file_name}
+            </option>
+          ))}
+        </select>
+
+        <textarea
+          className="form-control"
+          rows={8}
+          placeholder="Paste the target job description here..."
+          value={jobDescription}
+          onChange={(e) => setJobDescription(e.target.value)}
+          required
+        />
+
+        <Button type="submit" variant="hero" disabled={loading}>
+          {loading ? "Matching..." : "Analyze Job Match"}
+        </Button>
+      </form>
+
+      {result && (
+        <div className="mt-4 d-grid gap-3">
+          <div className="app-card p-3">
+            <p className="text-muted mb-1">Match Percentage</p>
+            <h2 className="display-6 mb-0">{result.matchPercentage}%</h2>
+          </div>
+          <div className="row g-3">
+            <div className="col-12 col-lg-6">
+              <div className="app-card p-3 h-100">
+                <h2 className="h5">Missing Skills</h2>
+                <ul className="mb-0">{result.missingSkills.map((skill, idx) => <li key={`ms-${idx}`}>{skill}</li>)}</ul>
+              </div>
+            </div>
+            <div className="col-12 col-lg-6">
+              <div className="app-card p-3 h-100">
+                <h2 className="h5">Improvement Suggestions</h2>
+                <ul className="mb-0">
+                  {result.improvementSuggestions.map((suggestion, idx) => (
+                    <li key={`is-${idx}`}>{suggestion}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default JobMatchPage;

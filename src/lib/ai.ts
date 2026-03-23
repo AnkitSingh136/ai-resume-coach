@@ -1,0 +1,50 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { AnalysisPayload, JobMatchPayload } from "@/types/app";
+
+export const analyzeResumeWithAI = async (resumeText: string): Promise<AnalysisPayload> => {
+  const { data, error } = await supabase.functions.invoke("resume-analysis", {
+    body: { resumeText },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data?.success) throw new Error(data?.error || "Analysis failed");
+
+  return {
+    resumeScore: data.result.resumeScore ?? 0,
+    atsScore: data.result.atsScore ?? 0,
+    strengths: data.result.strengths ?? [],
+    weaknesses: data.result.weaknesses ?? [],
+    missingSkills: data.result.missingSkills ?? [],
+    suggestions: data.result.suggestions ?? [],
+    bestRoles: data.result.bestRoles ?? [],
+    interviewQuestions: data.result.interviewQuestions ?? [],
+    raw: data.result,
+  };
+};
+
+export const matchJobWithAI = async (resumeText: string, jobDescription: string): Promise<JobMatchPayload> => {
+  const { data, error } = await supabase.functions.invoke("job-match", {
+    body: { resumeText, jobDescription },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data?.success) throw new Error(data?.error || "Job matching failed");
+
+  return {
+    matchPercentage: data.result.matchPercentage ?? 0,
+    missingSkills: data.result.missingSkills ?? [],
+    improvementSuggestions: data.result.improvementSuggestions ?? [],
+    raw: data.result,
+  };
+};
+
+export const chatWithInterviewBot = async (resumeText: string, messages: { role: string; content: string }[]) => {
+  const { data, error } = await supabase.functions.invoke("interview-chat", {
+    body: { resumeText, messages },
+  });
+
+  if (error) throw new Error(error.message);
+  if (!data?.success) throw new Error(data?.error || "Interview bot error");
+
+  return data.reply as string;
+};
