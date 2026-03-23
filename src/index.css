@@ -124,7 +124,21 @@ All colors MUST be HSL.
 
 @layer components {
   .app-card {
-    @apply rounded-2xl border border-border/80 bg-card shadow-soft backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.45)];
+    @apply relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-soft backdrop-blur-md transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_18px_50px_-24px_hsl(var(--primary)/0.45)] motion-reduce:transition-none motion-reduce:hover:translate-y-0;
+  }
+
+  .app-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, hsl(var(--primary) / 0.08), hsl(var(--accent) / 0.03) 35%, transparent 72%);
+    opacity: 0;
+    transition: opacity 280ms ease;
+    pointer-events: none;
+  }
+
+  .app-card:hover::before {
+    opacity: 1;
   }
 
   .hero-gradient {
@@ -153,5 +167,31 @@ All colors MUST be HSL.
     filter: blur(24px);
     pointer-events: none;
     z-index: -1;
+  }
+
+  .route-transition {
+    animation: route-enter 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform-origin: top center;
+  }
+}
+
+@keyframes route-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-transition {
+    animation: none;
+  }
+
+  .app-card::before {
+    transition: none;
   }
 }
