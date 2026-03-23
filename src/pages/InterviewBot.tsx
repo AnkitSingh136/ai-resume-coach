@@ -66,6 +66,29 @@ const InterviewBotPage = () => {
   const dataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const restartTimeoutRef = useRef<number | null>(null);
+
+  const normalizeTranscript = (value: string) =>
+    value
+      .replace(/\s+/g, " ")
+      .replace(/\s+([,.!?;:])/g, "$1")
+      .trim();
+
+  const safeRestartRecognition = (recognition: any, delayMs = 220) => {
+    if (restartTimeoutRef.current) {
+      window.clearTimeout(restartTimeoutRef.current);
+      restartTimeoutRef.current = null;
+    }
+
+    restartTimeoutRef.current = window.setTimeout(() => {
+      if (!shouldKeepListeningRef.current || loading || !interviewActive || interviewEnded) return;
+      try {
+        recognition.start();
+      } catch {
+        // Ignore InvalidStateError if browser is still auto-restarting
+      }
+    }, delayMs);
+  };
 
   const selectedResume = useMemo(
     () => resumes.find((item) => item.id === selectedResumeId),
@@ -168,6 +191,10 @@ const InterviewBotPage = () => {
   useEffect(() => {
     return () => {
       shouldKeepListeningRef.current = false;
+      if (restartTimeoutRef.current) {
+        window.clearTimeout(restartTimeoutRef.current);
+        restartTimeoutRef.current = null;
+      }
       recognitionRef.current?.stop?.();
       if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
       mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
@@ -231,6 +258,10 @@ const InterviewBotPage = () => {
 
   const stopVoiceInput = () => {
     shouldKeepListeningRef.current = false;
+    if (restartTimeoutRef.current) {
+      window.clearTimeout(restartTimeoutRef.current);
+      restartTimeoutRef.current = null;
+    }
     recognitionRef.current?.stop?.();
     stopAudioVisualizer();
     setIsListening(false);
@@ -269,25 +300,39 @@ const InterviewBotPage = () => {
     recognition.lang = "en-US";
     recognition.continuous = true;
     recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
     shouldKeepListeningRef.current = true;
-    finalTranscriptRef.current = prompt.trim();
-    setLiveTranscript(prompt.trim());
+    finalTranscriptRef.current = normalizeTranscript(prompt);
+    setLiveTranscript(normalizeTranscript(prompt));
 
     recognition.onstart = () => {
       setIsListening(true);
       void startAudioVisualizer();
     };
 
-    recognition.onerror = () => {
+    recognition.onerror = (event: any) => {
+      const errorCode = event?.error as string | undefined;
+
+      if ((errorCode === "no-speech" || errorCode === "aborted") && shouldKeepListeningRef.current) {
+        safeRestartRecognition(recognition, 260);
+        return;
+      }
+
+      if (errorCode === "network" && shouldKeepListeningRef.current) {
+        toast.error("Network issue while listening. Retrying...");
+        safeRestartRecognition(recognition, 600);
+        return;
+      }
+
       shouldKeepListeningRef.current = false;
       stopAudioVisualizer();
       setIsListening(false);
-      toast.error("Could not capture your voice. Please try again.");
+      toast.error("Could not capture your voice properly. Please retry.");
     };
 
     recognition.onend = () => {
       if (shouldKeepListeningRef.current && !loading && interviewActive && !interviewEnded) {
-        recognition.start();
+        safeRestartRecognition(recognition, 160);
         return;
       }
 
@@ -305,13 +350,13 @@ const InterviewBotPage = () => {
         if (!text) continue;
 
         if (result.isFinal) {
-          finalTranscriptRef.current = `${finalTranscriptRef.current} ${text}`.trim();
+          finalTranscriptRef.current = normalizeTranscript(`${finalTranscriptRef.current} ${text}`);
         } else {
           interimTranscript = `${interimTranscript} ${text}`.trim();
         }
       }
 
-      const mergedTranscript = `${finalTranscriptRef.current} ${interimTranscript}`.trim();
+      const mergedTranscript = normalizeTranscript(`${finalTranscriptRef.current} ${interimTranscript}`);
       setPrompt(mergedTranscript);
       setLiveTranscript(mergedTranscript);
     };
