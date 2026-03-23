@@ -62,7 +62,7 @@ const DashboardPage = () => {
         {
           label: "Performance",
           data: [latestAnalysis?.resumeScore ?? 0, latestAnalysis?.atsScore ?? 0],
-          backgroundColor: ["hsl(223, 90%, 56%)", "hsl(193, 89%, 42%)"],
+          backgroundColor: ["hsl(var(--primary))", "hsl(var(--accent))"],
           borderRadius: 8,
         },
       ],
@@ -71,7 +71,7 @@ const DashboardPage = () => {
   );
 
   return (
-    <div className="row g-3">
+    <div className="row g-3 animate-fade-in">
       <div className="col-12 col-md-6 col-xl-3">
         <div className="app-card p-3">
           <p className="text-muted mb-1">Resume Score</p>

@@ -36,11 +36,12 @@ const SignupPage = () => {
   };
 
   return (
-    <div className="container py-5">
+    <div className="page-shell">
       <div className="row justify-content-center">
         <div className="col-12 col-md-8 col-lg-5">
-          <div className="app-card p-4">
-            <h1 className="h3 fw-bold mb-3">Signup</h1>
+          <div className="app-card p-4 animate-enter">
+            <p className="text-muted text-uppercase small mb-2">Create account</p>
+            <h1 className="h3 fw-bold mb-3">Join the premium interview studio</h1>
             <form className="d-grid gap-3" onSubmit={onSubmit}>
               <div>
                 <Label htmlFor="full-name">Full name</Label>

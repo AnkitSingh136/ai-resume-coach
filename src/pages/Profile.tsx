@@ -48,7 +48,8 @@ const ProfilePage = () => {
   };
 
   return (
-    <div className="app-card p-4">
+    <div className="app-card p-4 animate-enter">
+      <p className="text-muted text-uppercase small mb-2">Personal brand</p>
       <h1 className="h4 fw-bold mb-3">Profile</h1>
       <form className="d-grid gap-3" onSubmit={onSave}>
         <div>
