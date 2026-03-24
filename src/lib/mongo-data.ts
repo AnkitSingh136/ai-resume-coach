@@ -98,7 +98,7 @@ const callPostgresFallback = async <T>(action: string, payload?: Record<string, 
         best_suited_roles: Array.isArray(payload?.best_suited_roles) ? payload.best_suited_roles : [],
         interview_questions: Array.isArray(payload?.interview_questions) ? payload.interview_questions : [],
         full_analysis: typeof payload?.full_analysis === "object" && payload.full_analysis ? payload.full_analysis : {},
-      })
+      } as any)
       .select("id")
       .single();
 
@@ -169,7 +169,7 @@ const callPostgresFallback = async <T>(action: string, payload?: Record<string, 
         missing_skills: Array.isArray(result.missingSkills) ? result.missingSkills : [],
         improvement_suggestions: Array.isArray(result.improvementSuggestions) ? result.improvementSuggestions : [],
         full_match: (result.raw as Record<string, unknown>) ?? {},
-      })
+      } as any)
       .select("id")
       .single();
 
