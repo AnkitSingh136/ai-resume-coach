@@ -135,6 +135,13 @@ const extractSkills = async (apiKey: string, resumeText: string) => {
   return skills;
 };
 
+const deriveSkillsFromRole = (role: string) =>
+  role
+    .split(/\s+/)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 2)
+    .slice(0, 8);
+
 const fetchRemotiveJobs = async (search: string) => {
   const url = `https://remotive.com/api/remote-jobs?search=${encodeURIComponent(search)}`;
   const response = await fetch(url);
@@ -338,20 +345,15 @@ serve(async (req) => {
     const page = Math.max(1, Number(payload.page ?? 1));
     const pageSize = Math.min(20, Math.max(3, Number(payload.pageSize ?? 9)));
 
-    if (!resumeText) {
-      return new Response(JSON.stringify({ success: false, error: "resumeText is required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const searchTerm = firstNonEmpty(query, targetRole);
 
-    const [skills, remotiveJobs, arbeitnowJobs] = await Promise.all([
-      extractSkills(LOVABLE_API_KEY, resumeText),
+    const [remotiveJobs, arbeitnowJobs, extractedSkills] = await Promise.all([
       fetchRemotiveJobs(searchTerm),
       fetchArbeitnowJobs(searchTerm),
+      resumeText ? extractSkills(LOVABLE_API_KEY, resumeText) : Promise.resolve<string[]>([]),
     ]);
+
+    const skills = extractedSkills.length > 0 ? extractedSkills : deriveSkillsFromRole(targetRole);
 
     let jobs = normalizeJobs(remotiveJobs, arbeitnowJobs, skills, targetRole);
 

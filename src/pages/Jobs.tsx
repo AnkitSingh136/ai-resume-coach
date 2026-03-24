@@ -42,15 +42,11 @@ const JobsPage = () => {
 
   const runSearch = async (pageNumber: number) => {
     const resume = resumes.find((item) => typeof item.extracted_text === "string" && item.extracted_text.trim().length > 0);
-    if (!resume?.extracted_text) {
-      toast.error("No readable resume found. Please upload a resume first.");
-      return;
-    }
 
     setLoading(true);
     try {
       const data = await searchJobs({
-        resumeText: resume.extracted_text,
+        resumeText: resume?.extracted_text ?? "",
         targetRole,
         location,
         experience,
