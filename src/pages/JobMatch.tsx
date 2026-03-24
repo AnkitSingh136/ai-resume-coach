@@ -2,8 +2,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
 import { analyzeAtsScoreWithAI } from "@/lib/ai";
+import { createJobMatch, createRecentActivities, listResumes } from "@/lib/mongo-data";
 import type { AtsScorePayload } from "@/types/app";
 
 const JobMatchPage = () => {
@@ -17,15 +17,10 @@ const JobMatchPage = () => {
   useEffect(() => {
     if (!user) return;
 
-    supabase
-      .from("resumes")
-      .select("id, file_name, extracted_text")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        setResumes(data ?? []);
-        if (data?.[0]) setSelectedResumeId(data[0].id);
-      });
+    listResumes().then((data) => {
+      setResumes(data ?? []);
+      if (data?.[0]) setSelectedResumeId(data[0].id);
+    });
   }, [user]);
 
   const onSubmit = async (event: FormEvent) => {
@@ -43,21 +38,15 @@ const JobMatchPage = () => {
       const atsResult = await analyzeAtsScoreWithAI(resume.extracted_text, jobDescription);
       setResult(atsResult);
 
-      await supabase.from("job_matches").insert([
-        {
-          user_id: user.id,
-          resume_id: selectedResumeId,
-          job_description: jobDescription,
-           match_percentage: atsResult.atsScore,
-           missing_skills: atsResult.missingSkills,
-           improvement_suggestions: atsResult.improvementSuggestions,
-           full_match: atsResult.raw as any,
-        },
-      ] as any);
+      await createJobMatch({
+        resume_id: selectedResumeId,
+        job_description: jobDescription,
+        result: atsResult,
+      });
 
-      await supabase
-        .from("recent_activities")
-        .insert({ user_id: user.id, activity_type: "ats-score", description: "Ran ATS score analysis for a target role" });
+      await createRecentActivities([
+        { activity_type: "ats-score", description: "Ran ATS score analysis for a target role" },
+      ]);
 
       toast.success("ATS score analysis complete.");
     } catch (error) {
