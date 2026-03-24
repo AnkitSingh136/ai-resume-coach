@@ -131,6 +131,75 @@ export type Database = {
           },
         ]
       }
+      jobs_cache: {
+        Row: {
+          company_logo: string | null
+          company_name: string
+          created_at: string
+          experience: string | null
+          expires_at: string
+          external_job_id: string
+          fetched_at: string
+          id: string
+          is_remote: boolean
+          job_description: string | null
+          job_link: string
+          job_title: string
+          location: string | null
+          match_percentage: number | null
+          match_reason: string | null
+          required_skills: Json
+          salary: string | null
+          source: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_logo?: string | null
+          company_name: string
+          created_at?: string
+          experience?: string | null
+          expires_at?: string
+          external_job_id: string
+          fetched_at?: string
+          id?: string
+          is_remote?: boolean
+          job_description?: string | null
+          job_link: string
+          job_title: string
+          location?: string | null
+          match_percentage?: number | null
+          match_reason?: string | null
+          required_skills?: Json
+          salary?: string | null
+          source: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_logo?: string | null
+          company_name?: string
+          created_at?: string
+          experience?: string | null
+          expires_at?: string
+          external_job_id?: string
+          fetched_at?: string
+          id?: string
+          is_remote?: boolean
+          job_description?: string | null
+          job_link?: string
+          job_title?: string
+          location?: string | null
+          match_percentage?: number | null
+          match_reason?: string | null
+          required_skills?: Json
+          salary?: string | null
+          source?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -285,6 +354,38 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      saved_jobs: {
+        Row: {
+          created_at: string
+          id: string
+          job_cache_id: string
+          notes: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          job_cache_id: string
+          notes?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          job_cache_id?: string
+          notes?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_jobs_job_cache_id_fkey"
+            columns: ["job_cache_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_cache"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
