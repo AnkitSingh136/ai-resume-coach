@@ -65,6 +65,9 @@ const DashboardPage = () => {
           <Button asChild variant="outline">
             <Link to="/interview-bot">Interview Questions</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link to="/jobs">AI Job Finder</Link>
+          </Button>
           <Button variant="hero" onClick={() => latestAnalysis && downloadAnalysisReport(latestAnalysis)}>
             Download Report
           </Button>
