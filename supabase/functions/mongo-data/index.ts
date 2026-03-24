@@ -9,6 +9,19 @@ const corsHeaders = {
 
 let cachedClient: MongoClient | null = null;
 
+const buildMongoClient = (mongoUri: string) => {
+  const tlsAllowInvalidCertificates = Deno.env.get("MONGODB_TLS_ALLOW_INVALID_CERTS") === "true";
+  const tlsAllowInvalidHostnames = Deno.env.get("MONGODB_TLS_ALLOW_INVALID_HOSTNAMES") === "true";
+
+  return new MongoClient(mongoUri, {
+    connectTimeoutMS: 10000,
+    serverSelectionTimeoutMS: 10000,
+    maxPoolSize: 10,
+    ...(tlsAllowInvalidCertificates ? { tlsAllowInvalidCertificates: true } : {}),
+    ...(tlsAllowInvalidHostnames ? { tlsAllowInvalidHostnames: true } : {}),
+  });
+};
+
 const getMongoDb = async () => {
   const mongoUri = Deno.env.get("MONGODB_URI");
   if (!mongoUri) throw new Error("MONGODB_URI is not configured");
@@ -25,9 +38,30 @@ const getMongoDb = async () => {
 
   const dbName = dbNameFromEnv || uriDbName || "ai_resume_analyser";
 
-  if (!cachedClient) {
-    cachedClient = new MongoClient(mongoUri);
-    await cachedClient.connect();
+  if (cachedClient) {
+    try {
+      await cachedClient.db(dbName).command({ ping: 1 });
+      return cachedClient.db(dbName);
+    } catch {
+      try {
+        await cachedClient.close();
+      } catch {
+      }
+      cachedClient = null;
+    }
+  }
+
+  const nextClient = buildMongoClient(mongoUri);
+  try {
+    await nextClient.connect();
+    await nextClient.db(dbName).command({ ping: 1 });
+    cachedClient = nextClient;
+  } catch (error) {
+    try {
+      await nextClient.close();
+    } catch {
+    }
+    throw error;
   }
 
   return cachedClient.db(dbName);
@@ -351,6 +385,7 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
+    console.error("mongo-data error", error);
     return new Response(
       JSON.stringify({
         success: false,
