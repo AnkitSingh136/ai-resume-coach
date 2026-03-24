@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, Upload, Search, MessageSquare, User, LogOut } from "lucide-react";
+import { LayoutDashboard, Upload, Search, MessageSquare, User, LogOut, BriefcaseBusiness } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 
@@ -8,6 +8,7 @@ const navItems = [
   { to: "/upload", label: "Upload Resume", icon: Upload },
   { to: "/analysis", label: "Analysis", icon: Search },
   { to: "/ats-score", label: "ATS Score", icon: Search },
+  { to: "/jobs", label: "AI Job Finder", icon: BriefcaseBusiness },
   { to: "/interview-bot", label: "Interview Bot", icon: MessageSquare },
   { to: "/profile", label: "Profile", icon: User },
 ];

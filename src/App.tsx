@@ -12,6 +12,7 @@ import DashboardPage from "./pages/Dashboard";
 import UploadPage from "./pages/Upload";
 import AnalysisPage from "./pages/Analysis";
 import JobMatchPage from "./pages/JobMatch";
+import JobsPage from "./pages/Jobs";
 import InterviewBotPage from "./pages/InterviewBot";
 import ProfilePage from "./pages/Profile";
 import NotFound from "./pages/NotFound.tsx";
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/upload" element={<UploadPage />} />
             <Route path="/analysis" element={<AnalysisPage />} />
             <Route path="/ats-score" element={<JobMatchPage />} />
+            <Route path="/jobs" element={<JobsPage />} />
             <Route path="/interview-bot" element={<InterviewBotPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>
