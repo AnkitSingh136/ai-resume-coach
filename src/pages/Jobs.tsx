@@ -11,13 +11,10 @@ const PAGE_SIZE = 9;
 const JobsPage = () => {
   const { user } = useAuth();
   const [resumes, setResumes] = useState<{ id: string; file_name: string; extracted_text: string | null }[]>([]);
-  const [selectedResumeId, setSelectedResumeId] = useState("");
   const [targetRole, setTargetRole] = useState("Frontend Developer");
-  const [query, setQuery] = useState("");
   const [location, setLocation] = useState("");
   const [experience, setExperience] = useState("");
   const [salaryMin, setSalaryMin] = useState("");
-  const [remoteOnly, setRemoteOnly] = useState(false);
   const [jobs, setJobs] = useState<JobListing[]>([]);
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
@@ -32,7 +29,6 @@ const JobsPage = () => {
       try {
         const [resumesData, savedData] = await Promise.all([listResumes(), listSavedJobs()]);
         setResumes(resumesData ?? []);
-        if (resumesData?.[0]) setSelectedResumeId(resumesData[0].id);
 
         const savedIds = new Set(savedData.map((job) => job.jobCacheId));
         setJobs((prev) => prev.map((job) => ({ ...job, isSaved: savedIds.has(job.jobCacheId) })));
@@ -45,14 +41,9 @@ const JobsPage = () => {
   }, [user]);
 
   const runSearch = async (pageNumber: number) => {
-    if (!selectedResumeId) {
-      toast.error("Please select a resume first.");
-      return;
-    }
-
-    const resume = resumes.find((item) => item.id === selectedResumeId);
+    const resume = resumes.find((item) => typeof item.extracted_text === "string" && item.extracted_text.trim().length > 0);
     if (!resume?.extracted_text) {
-      toast.error("Selected resume has no extracted text. Please upload again.");
+      toast.error("No readable resume found. Please upload a resume first.");
       return;
     }
 
@@ -61,11 +52,9 @@ const JobsPage = () => {
       const data = await searchJobs({
         resumeText: resume.extracted_text,
         targetRole,
-        query,
         location,
         experience,
         salaryMin: salaryMin ? Number(salaryMin) : undefined,
-        remoteOnly,
         page: pageNumber,
         pageSize: PAGE_SIZE,
       });
@@ -99,34 +88,12 @@ const JobsPage = () => {
           <h1 className="h5 fw-black mb-3">Search Filters</h1>
 
           <div className="d-grid gap-2">
-            <label className="small fw-semibold">Resume</label>
-            <select
-              className="h-10 w-full rounded-md border border-input bg-background/70 px-3 text-sm text-foreground"
-              value={selectedResumeId}
-              onChange={(e) => setSelectedResumeId(e.target.value)}
-            >
-              <option value="">Select resume</option>
-              {resumes.map((resume) => (
-                <option key={resume.id} value={resume.id}>
-                  {resume.file_name}
-                </option>
-              ))}
-            </select>
-
-            <label className="small fw-semibold mt-1">Target role</label>
+            <label className="small fw-semibold">Target job role</label>
             <input
               className="h-10 w-full rounded-md border border-input bg-background/70 px-3 text-sm text-foreground"
               value={targetRole}
               onChange={(e) => setTargetRole(e.target.value)}
               placeholder="e.g. Data Analyst"
-            />
-
-            <label className="small fw-semibold mt-1">Search keywords</label>
-            <input
-              className="h-10 w-full rounded-md border border-input bg-background/70 px-3 text-sm text-foreground"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="React, SQL, Python..."
             />
 
             <label className="small fw-semibold mt-1">Location</label>
@@ -159,16 +126,6 @@ const JobsPage = () => {
               onChange={(e) => setSalaryMin(e.target.value)}
               placeholder="500000"
             />
-
-            <label className="d-flex align-items-center gap-2 mt-1">
-              <input
-                type="checkbox"
-                checked={remoteOnly}
-                onChange={(e) => setRemoteOnly(e.target.checked)}
-                className="form-check-input"
-              />
-              <span className="small fw-semibold">Remote jobs only</span>
-            </label>
 
             <Button variant="hero" disabled={loading} onClick={() => void runSearch(1)}>
               {loading ? "Searching..." : "Find Jobs"}

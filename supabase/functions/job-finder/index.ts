@@ -47,6 +47,29 @@ const inferExperience = (description: string, tags: string[]) => {
   return "Any";
 };
 
+const normalizeExperienceLabel = (value: string) => value.toLowerCase().replace(/years?|yrs?|yr/g, "").trim();
+
+const experienceMatches = (jobExperience: string, filterExperience: string) => {
+  if (!filterExperience) return true;
+  const job = normalizeExperienceLabel(jobExperience);
+  const filter = normalizeExperienceLabel(filterExperience);
+
+  if (!job || job === "any") return true;
+  if (job.includes(filter) || filter.includes(job)) return true;
+
+  const filterNums = filter.match(/\d+/g)?.map(Number) ?? [];
+  const jobNums = job.match(/\d+/g)?.map(Number) ?? [];
+
+  if (!filterNums.length || !jobNums.length) return true;
+
+  const filterMin = filterNums[0];
+  const filterMax = filter.includes("+") ? 99 : (filterNums[1] ?? filterNums[0]);
+  const jobMin = jobNums[0];
+  const jobMax = job.includes("+") ? 99 : (jobNums[1] ?? jobNums[0]);
+
+  return jobMax >= filterMin && filterMax >= jobMin;
+};
+
 const overlaps = (skills: string[], text: string) => {
   const lower = text.toLowerCase();
   return skills.filter((skill) => lower.includes(skill.toLowerCase()));
@@ -333,11 +356,22 @@ serve(async (req) => {
     let jobs = normalizeJobs(remotiveJobs, arbeitnowJobs, skills, targetRole);
 
     jobs = jobs.filter((job) => {
-      if (targetRole && !`${job.job_title} ${job.job_description}`.toLowerCase().includes(targetRole.toLowerCase())) return false;
+      if (targetRole) {
+        const combined = `${job.job_title} ${job.job_description} ${job.required_skills.join(" ")}`.toLowerCase();
+        const roleTokens = targetRole
+          .toLowerCase()
+          .split(/\s+/)
+          .map((token) => token.trim())
+          .filter((token) => token.length > 2);
+
+        const matchedRoleTokens = roleTokens.filter((token) => combined.includes(token));
+        if (roleTokens.length > 0 && matchedRoleTokens.length === 0) return false;
+      }
+
       if (query && !`${job.job_title} ${job.company_name} ${job.job_description}`.toLowerCase().includes(query.toLowerCase())) return false;
       if (location && !job.location.toLowerCase().includes(location.toLowerCase())) return false;
       if (remoteOnly && !job.is_remote) return false;
-      if (experience && experience !== "" && !job.experience.toLowerCase().includes(experience.split("-")[0])) return false;
+      if (experience && !experienceMatches(job.experience, experience)) return false;
       if (salaryMin > 0) {
         const parsed = parseSalaryToNumber(job.salary);
         if (parsed && parsed < salaryMin) return false;
