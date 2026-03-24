@@ -215,18 +215,7 @@ const callPostgresFallback = async <T>(action: string, payload?: Record<string, 
 };
 
 const callMongoData = async <T>(action: string, payload?: Record<string, unknown>): Promise<T> => {
-  try {
-    const { data, error } = await supabase.functions.invoke("mongo-data", {
-      body: { action, payload: payload ?? {} },
-    });
-
-    if (error) throw new Error(error.message);
-    if (!data?.success) throw new Error(data?.error || "Mongo operation failed");
-
-    return data.data as T;
-  } catch {
-    return callPostgresFallback<T>(action, payload);
-  }
+  return callPostgresFallback<T>(action, payload);
 };
 
 export const getProfile = async () => {
