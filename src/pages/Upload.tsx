@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { extractPdfText } from "@/lib/pdf";
 import { analyzeResumeWithAI } from "@/lib/ai";
+import { createRecentActivities, createResume, createResumeAnalysis } from "@/lib/mongo-data";
 
 const UploadPage = () => {
   const { user } = useAuth();
@@ -35,39 +36,19 @@ const UploadPage = () => {
 
       const extractedText = await extractPdfText(file);
 
-      const { data: resumeRow, error: resumeError } = await supabase
-        .from("resumes")
-        .insert({ user_id: user.id, file_name: file.name, file_path: storagePath, extracted_text: extractedText })
-        .select("id")
-        .single();
-
-      if (resumeError) throw resumeError;
+      const resumeRow = await createResume({
+        file_name: file.name,
+        file_path: storagePath,
+        extracted_text: extractedText,
+      });
 
       const analysis = await analyzeResumeWithAI(extractedText);
 
-      const { data: analysisRow, error: analysisError } = await supabase
-        .from("resume_analyses")
-        .insert([{
-          user_id: user.id,
-          resume_id: resumeRow.id,
-          resume_score: analysis.resumeScore,
-          ats_score: analysis.atsScore,
-          strengths: analysis.strengths,
-          weaknesses: analysis.weaknesses,
-          missing_skills: analysis.missingSkills,
-          improvement_suggestions: analysis.suggestions,
-          best_suited_roles: analysis.bestRoles,
-          interview_questions: analysis.interviewQuestions,
-          full_analysis: analysis.raw as any,
-        }])
-        .select("id")
-        .single();
+      const analysisRow = await createResumeAnalysis(resumeRow.id, analysis);
 
-      if (analysisError) throw analysisError;
-
-      await supabase.from("recent_activities").insert([
-        { user_id: user.id, activity_type: "upload", description: "Uploaded a new resume" },
-        { user_id: user.id, activity_type: "analysis", description: "Generated AI resume analysis" },
+      await createRecentActivities([
+        { activity_type: "upload", description: "Uploaded a new resume" },
+        { activity_type: "analysis", description: "Generated AI resume analysis" },
       ]);
 
       toast.success("Resume uploaded and analyzed successfully.");

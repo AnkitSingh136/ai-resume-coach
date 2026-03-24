@@ -4,7 +4,7 @@ import { Bar } from "react-chartjs-2";
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from "chart.js";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
+import { getLatestAnalysis, listRecentActivities } from "@/lib/mongo-data";
 import { downloadAnalysisReport } from "@/lib/report";
 import type { AnalysisPayload } from "@/types/app";
 
@@ -20,36 +20,12 @@ const DashboardPage = () => {
 
     const load = async () => {
       const [analysisRes, activityRes] = await Promise.all([
-        supabase
-          .from("resume_analyses")
-          .select("resume_score, ats_score, strengths, weaknesses, missing_skills, improvement_suggestions, best_suited_roles, interview_questions, full_analysis")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-        supabase
-          .from("recent_activities")
-          .select("id, description, created_at")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(5),
+        getLatestAnalysis(),
+        listRecentActivities(5),
       ]);
 
-      if (analysisRes.data) {
-        setLatestAnalysis({
-          resumeScore: analysisRes.data.resume_score ?? 0,
-          atsScore: analysisRes.data.ats_score ?? 0,
-          strengths: (analysisRes.data.strengths as string[]) ?? [],
-          weaknesses: (analysisRes.data.weaknesses as string[]) ?? [],
-          missingSkills: (analysisRes.data.missing_skills as string[]) ?? [],
-          suggestions: (analysisRes.data.improvement_suggestions as string[]) ?? [],
-          bestRoles: (analysisRes.data.best_suited_roles as string[]) ?? [],
-          interviewQuestions: (analysisRes.data.interview_questions as string[]) ?? [],
-          raw: (analysisRes.data.full_analysis as Record<string, unknown>) ?? {},
-        });
-      }
-
-      setActivity(activityRes.data ?? []);
+      setLatestAnalysis(analysisRes);
+      setActivity(activityRes ?? []);
     };
 
     void load();

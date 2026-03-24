@@ -6,12 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
 import { runInterviewBot } from "@/lib/ai";
 import { downloadInterviewReport } from "@/lib/interview-report";
 import { InterviewMessageBubble } from "@/components/interview/InterviewMessageBubble";
 import { InterviewSetupCard } from "@/components/interview/InterviewSetupCard";
 import { VoiceListeningPanel } from "@/components/interview/VoiceListeningPanel";
+import { createInterviewMessage, createInterviewSession, listResumes } from "@/lib/mongo-data";
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 type VoiceGender = "male" | "female";
@@ -127,15 +127,10 @@ const InterviewBotPage = () => {
   useEffect(() => {
     if (!user) return;
 
-    supabase
-      .from("resumes")
-      .select("id, file_name, extracted_text")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        setResumes(data ?? []);
-        if (data?.[0]) setSelectedResumeId(data[0].id);
-      });
+    listResumes().then((data) => {
+      setResumes(data ?? []);
+      if (data?.[0]) setSelectedResumeId(data[0].id);
+    });
   }, [user]);
 
   useEffect(() => {
@@ -370,13 +365,11 @@ const InterviewBotPage = () => {
     if (!user) return null;
     if (sessionId) return sessionId;
 
-    const { data, error } = await supabase
-      .from("interview_sessions")
-      .insert({ user_id: user.id, resume_id: selectedResumeId || null, title: `AI HR Interview - ${jobRole}` })
-      .select("id")
-      .single();
+    const data = await createInterviewSession({
+      resume_id: selectedResumeId || null,
+      title: `AI HR Interview - ${jobRole}`,
+    });
 
-    if (error) throw error;
     setSessionId(data.id);
     return data.id;
   };
@@ -406,9 +399,8 @@ const InterviewBotPage = () => {
       const sid = await ensureSession();
       if (!sid) throw new Error("Could not start interview session");
 
-      await supabase.from("interview_messages").insert({
+      await createInterviewMessage({
         session_id: sid,
-        user_id: user.id,
         role: "user",
         content: userMessage.content,
       });
@@ -422,9 +414,8 @@ const InterviewBotPage = () => {
       setMessages(withReply);
       speakText(reply);
 
-      await supabase.from("interview_messages").insert({
+      await createInterviewMessage({
         session_id: sid,
-        user_id: user.id,
         role: "assistant",
         content: reply,
       });

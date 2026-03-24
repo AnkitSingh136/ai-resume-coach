@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { getLatestAnalysis } from "@/lib/mongo-data";
 import { downloadAnalysisReport } from "@/lib/report";
 import type { AnalysisPayload } from "@/types/app";
 
@@ -16,29 +16,10 @@ const AnalysisPage = () => {
     const analysisId = searchParams.get("id");
 
     const load = async () => {
-      let query = supabase
-        .from("resume_analyses")
-        .select("resume_score, ats_score, strengths, weaknesses, missing_skills, improvement_suggestions, best_suited_roles, interview_questions, full_analysis")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (analysisId) query = query.eq("id", analysisId);
-
-      const { data } = await query.maybeSingle();
+      const data = await getLatestAnalysis(analysisId ?? undefined);
       if (!data) return;
 
-      setAnalysis({
-        resumeScore: data.resume_score ?? 0,
-        atsScore: data.ats_score ?? 0,
-        strengths: (data.strengths as string[]) ?? [],
-        weaknesses: (data.weaknesses as string[]) ?? [],
-        missingSkills: (data.missing_skills as string[]) ?? [],
-        suggestions: (data.improvement_suggestions as string[]) ?? [],
-        bestRoles: (data.best_suited_roles as string[]) ?? [],
-        interviewQuestions: (data.interview_questions as string[]) ?? [],
-        raw: (data.full_analysis as Record<string, unknown>) ?? {},
-      });
+      setAnalysis(data);
     };
 
     void load();
