@@ -9,6 +9,53 @@ const corsHeaders = {
 
 let cachedClient: MongoClient | null = null;
 
+const normalizeMongoUri = async (mongoUri: string): Promise<string> => {
+  if (!mongoUri.startsWith("mongodb+srv://")) return mongoUri;
+
+  try {
+    const parsed = new URL(mongoUri);
+    const host = parsed.hostname;
+    if (!host) return mongoUri;
+
+    const srvRecords = await Deno.resolveDns(`_mongodb._tcp.${host}`, "SRV");
+    if (!Array.isArray(srvRecords) || srvRecords.length === 0) return mongoUri;
+
+    const hosts = srvRecords
+      .map((record) => `${record.target.replace(/\.$/, "")}:${record.port}`)
+      .join(",");
+
+    const txtParams = new URLSearchParams();
+    try {
+      const txtRecords = await Deno.resolveDns(host, "TXT");
+      for (const group of txtRecords) {
+        const raw = group.join("");
+        for (const entry of raw.split("&")) {
+          const [key, value] = entry.split("=");
+          if (key && value && !txtParams.has(key)) txtParams.set(key, value);
+        }
+      }
+    } catch {
+      // TXT records are optional for fallback normalization
+    }
+
+    const mergedParams = new URLSearchParams(parsed.search);
+    txtParams.forEach((value, key) => {
+      if (!mergedParams.has(key)) mergedParams.set(key, value);
+    });
+    if (!mergedParams.has("tls")) mergedParams.set("tls", "true");
+
+    const auth = parsed.username
+      ? `${encodeURIComponent(parsed.username)}:${encodeURIComponent(parsed.password)}@`
+      : "";
+    const dbPath = parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "";
+    const query = mergedParams.toString();
+
+    return `mongodb://${auth}${hosts}${dbPath}${query ? `?${query}` : ""}`;
+  } catch {
+    return mongoUri;
+  }
+};
+
 const buildMongoClient = (mongoUri: string) => {
   const tlsAllowInvalidCertificates = Deno.env.get("MONGODB_TLS_ALLOW_INVALID_CERTS") === "true";
   const tlsAllowInvalidHostnames = Deno.env.get("MONGODB_TLS_ALLOW_INVALID_HOSTNAMES") === "true";
@@ -26,10 +73,12 @@ const getMongoDb = async () => {
   const mongoUri = Deno.env.get("MONGODB_URI");
   if (!mongoUri) throw new Error("MONGODB_URI is not configured");
 
+  const resolvedMongoUri = await normalizeMongoUri(mongoUri);
+
   const dbNameFromEnv = Deno.env.get("MONGODB_DB_NAME")?.trim();
   const uriDbName = (() => {
     try {
-      const parsed = new URL(mongoUri);
+      const parsed = new URL(resolvedMongoUri);
       return parsed.pathname.replace("/", "").trim() || null;
     } catch {
       return null;
@@ -51,7 +100,7 @@ const getMongoDb = async () => {
     }
   }
 
-  const nextClient = buildMongoClient(mongoUri);
+  const nextClient = buildMongoClient(resolvedMongoUri);
   try {
     await nextClient.connect();
     await nextClient.db(dbName).command({ ping: 1 });
