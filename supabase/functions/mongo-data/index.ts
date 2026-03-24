@@ -435,10 +435,15 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("mongo-data error", error);
+    const rawMessage = error instanceof Error ? error.message : "Unknown error";
+    const normalizedMessage = /received fatal alert: InternalError/i.test(rawMessage)
+      ? "MongoDB TLS handshake failed from backend runtime. Please use a standard mongodb:// connection string (not mongodb+srv) and ensure your MongoDB network access allows this backend."
+      : rawMessage;
+
     return new Response(
       JSON.stringify({
         success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: normalizedMessage,
       }),
       {
         status: 500,
