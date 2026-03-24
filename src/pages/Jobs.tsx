@@ -29,12 +29,16 @@ const JobsPage = () => {
     if (!user) return;
 
     const load = async () => {
-      const [resumesData, savedData] = await Promise.all([listResumes(), listSavedJobs()]);
-      setResumes(resumesData ?? []);
-      if (resumesData?.[0]) setSelectedResumeId(resumesData[0].id);
+      try {
+        const [resumesData, savedData] = await Promise.all([listResumes(), listSavedJobs()]);
+        setResumes(resumesData ?? []);
+        if (resumesData?.[0]) setSelectedResumeId(resumesData[0].id);
 
-      const savedIds = new Set(savedData.map((job) => job.jobCacheId));
-      setJobs((prev) => prev.map((job) => ({ ...job, isSaved: savedIds.has(job.jobCacheId) })));
+        const savedIds = new Set(savedData.map((job) => job.jobCacheId));
+        setJobs((prev) => prev.map((job) => ({ ...job, isSaved: savedIds.has(job.jobCacheId) })));
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Failed to load jobs data");
+      }
     };
 
     void load();

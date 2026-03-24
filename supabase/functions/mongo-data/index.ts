@@ -9,14 +9,76 @@ const corsHeaders = {
 
 let cachedClient: MongoClient | null = null;
 
+const normalizeMongoUri = async (mongoUri: string): Promise<string> => {
+  if (!mongoUri.startsWith("mongodb+srv://")) return mongoUri;
+
+  try {
+    const parsed = new URL(mongoUri);
+    const host = parsed.hostname;
+    if (!host) return mongoUri;
+
+    const srvRecords = await Deno.resolveDns(`_mongodb._tcp.${host}`, "SRV");
+    if (!Array.isArray(srvRecords) || srvRecords.length === 0) return mongoUri;
+
+    const hosts = srvRecords
+      .map((record) => `${record.target.replace(/\.$/, "")}:${record.port}`)
+      .join(",");
+
+    const txtParams = new URLSearchParams();
+    try {
+      const txtRecords = await Deno.resolveDns(host, "TXT");
+      for (const group of txtRecords) {
+        const raw = group.join("");
+        for (const entry of raw.split("&")) {
+          const [key, value] = entry.split("=");
+          if (key && value && !txtParams.has(key)) txtParams.set(key, value);
+        }
+      }
+    } catch {
+      // TXT records are optional for fallback normalization
+    }
+
+    const mergedParams = new URLSearchParams(parsed.search);
+    txtParams.forEach((value, key) => {
+      if (!mergedParams.has(key)) mergedParams.set(key, value);
+    });
+    if (!mergedParams.has("tls")) mergedParams.set("tls", "true");
+
+    const auth = parsed.username
+      ? `${encodeURIComponent(parsed.username)}:${encodeURIComponent(parsed.password)}@`
+      : "";
+    const dbPath = parsed.pathname && parsed.pathname !== "/" ? parsed.pathname : "";
+    const query = mergedParams.toString();
+
+    return `mongodb://${auth}${hosts}${dbPath}${query ? `?${query}` : ""}`;
+  } catch {
+    return mongoUri;
+  }
+};
+
+const buildMongoClient = (mongoUri: string) => {
+  const tlsAllowInvalidCertificates = Deno.env.get("MONGODB_TLS_ALLOW_INVALID_CERTS") === "true";
+  const tlsAllowInvalidHostnames = Deno.env.get("MONGODB_TLS_ALLOW_INVALID_HOSTNAMES") === "true";
+
+  return new MongoClient(mongoUri, {
+    connectTimeoutMS: 10000,
+    serverSelectionTimeoutMS: 10000,
+    maxPoolSize: 10,
+    ...(tlsAllowInvalidCertificates ? { tlsAllowInvalidCertificates: true } : {}),
+    ...(tlsAllowInvalidHostnames ? { tlsAllowInvalidHostnames: true } : {}),
+  });
+};
+
 const getMongoDb = async () => {
   const mongoUri = Deno.env.get("MONGODB_URI");
   if (!mongoUri) throw new Error("MONGODB_URI is not configured");
 
+  const resolvedMongoUri = await normalizeMongoUri(mongoUri);
+
   const dbNameFromEnv = Deno.env.get("MONGODB_DB_NAME")?.trim();
   const uriDbName = (() => {
     try {
-      const parsed = new URL(mongoUri);
+      const parsed = new URL(resolvedMongoUri);
       return parsed.pathname.replace("/", "").trim() || null;
     } catch {
       return null;
@@ -25,9 +87,30 @@ const getMongoDb = async () => {
 
   const dbName = dbNameFromEnv || uriDbName || "ai_resume_analyser";
 
-  if (!cachedClient) {
-    cachedClient = new MongoClient(mongoUri);
-    await cachedClient.connect();
+  if (cachedClient) {
+    try {
+      await cachedClient.db(dbName).command({ ping: 1 });
+      return cachedClient.db(dbName);
+    } catch {
+      try {
+        await cachedClient.close();
+      } catch {
+      }
+      cachedClient = null;
+    }
+  }
+
+  const nextClient = buildMongoClient(resolvedMongoUri);
+  try {
+    await nextClient.connect();
+    await nextClient.db(dbName).command({ ping: 1 });
+    cachedClient = nextClient;
+  } catch (error) {
+    try {
+      await nextClient.close();
+    } catch {
+    }
+    throw error;
   }
 
   return cachedClient.db(dbName);
@@ -351,10 +434,16 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
+    console.error("mongo-data error", error);
+    const rawMessage = error instanceof Error ? error.message : "Unknown error";
+    const normalizedMessage = /received fatal alert: InternalError/i.test(rawMessage)
+      ? "MongoDB TLS handshake failed from backend runtime. Please use a standard mongodb:// connection string (not mongodb+srv) and ensure your MongoDB network access allows this backend."
+      : rawMessage;
+
     return new Response(
       JSON.stringify({
         success: false,
-        error: error instanceof Error ? error.message : "Unknown error",
+        error: normalizedMessage,
       }),
       {
         status: 500,
