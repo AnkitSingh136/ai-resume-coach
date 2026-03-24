@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
+import { getProfile, upsertProfile } from "@/lib/mongo-data";
 
 const ProfilePage = () => {
   const { user } = useAuth();
@@ -17,32 +17,19 @@ const ProfilePage = () => {
   useEffect(() => {
     if (!user) return;
 
-    supabase
-      .from("profiles")
-      .select("full_name, headline, target_role, bio")
-      .eq("user_id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        setFullName(data?.full_name ?? "");
-        setHeadline(data?.headline ?? "");
-        setTargetRole(data?.target_role ?? "");
-        setBio(data?.bio ?? "");
-      });
+    getProfile().then((data) => {
+      setFullName(data?.full_name ?? "");
+      setHeadline(data?.headline ?? "");
+      setTargetRole(data?.target_role ?? "");
+      setBio(data?.bio ?? "");
+    });
   }, [user]);
 
   const onSave = async (event: FormEvent) => {
     event.preventDefault();
     if (!user) return;
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({ full_name: fullName, headline, target_role: targetRole, bio })
-      .eq("user_id", user.id);
-
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
+    await upsertProfile({ full_name: fullName, headline, target_role: targetRole, bio });
 
     toast.success("Profile updated.");
   };
